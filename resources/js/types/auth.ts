@@ -16,9 +16,3 @@ export type User = {
 export type Auth = {
     user: User | null;
 };
-
-export type TwoFactorConfigContent = {
-    title: string;
-    description: string;
-    buttonText: string;
-};

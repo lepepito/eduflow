@@ -107,10 +107,11 @@ class LearnerController extends Controller
     {
         $this->ownEnrollment($request->user(), $course, $enrollment);
         $enrollment->user->notify(new AppNotice(
-            title: __(':name vous attend dans « :course »', ['name' => $request->user()->name, 'course' => $course->title]),
-            body: __('Vous en êtes à :percent %. Reprenez là où vous vous étiez arrêté.', ['percent' => $enrollment->progress_percent]),
+            title: ':name vous attend dans « :course »',
+            body: 'Vous en êtes à :percent %. Reprenez là où vous vous étiez arrêté.',
             url: route('learn.courses.show', $course),
             icon: 'course',
+            params: ['name' => $request->user()->name, 'course' => $course->title, 'percent' => $enrollment->progress_percent],
         ));
         $this->toast(__('Rappel envoyé à :name.', ['name' => $enrollment->user->name]));
 

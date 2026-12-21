@@ -42,9 +42,10 @@ final class RectifyGrade
 
         $grade->user->notify(new AppNotice(
             title: 'Une de vos notes a été rectifiée',
-            body: "{$trace->old_value}/20 devient {$trace->new_value}/20. Motif : {$reason}",
+            body: ':old/20 devient :new/20. Motif : :reason',
             url: route('learn.grades'),
             icon: 'grade',
+            params: ['old' => (float) $trace->old_value, 'new' => (float) $trace->new_value, 'reason' => $reason],
         ));
 
         return $trace;

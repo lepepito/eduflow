@@ -78,16 +78,16 @@
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
-        "post-root-package-install": [
-            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
-        ],
-        "post-create-project-cmd": [
-            "@php artisan key:generate --ansi",
-            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
-            "@php artisan migrate --graceful --ansi"
-        ],
         "demo": [
             "@php artisan migrate:fresh --seed --force"
+        ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "npx concurrently -k -n web,temps-reel,file,horloge -c blue,magenta,green,yellow \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work --tries=3\" \"php artisan schedule:work\""
+        ],
+        "live": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan demo:live"
         ]
     },
     "config": {

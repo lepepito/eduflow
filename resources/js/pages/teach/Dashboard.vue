@@ -52,7 +52,8 @@ defineProps<{
                 <CourseCover :title="course.title" :cover="course.cover" size="sm" class="max-sm:hidden" />
                 <Link :href="course.owner === $page.props.auth.user?.name ? teach.content.show(course.slug) : teach.learners.index(course.slug)" class="group-hover:text-pen-blue font-medium after:absolute after:inset-0">{{ course.title }}</Link>
                 <span class="text-ink-soft text-sm">{{ $tn(course.learners, ':count apprenant', ':count apprenants') }}</span>
-                <span v-if="course.is_published" class="flex items-center gap-2"><Progress :value="course.progress" :label="$t('Progression moyenne')" /><span class="text-ink-soft tabular shrink-0 text-sm">{{ course.progress }} %</span></span>
+                <span v-if="course.is_published && course.learners === 0" class="text-ink-soft text-sm">{{ $t('En attente d\'inscrits') }}</span>
+                <span v-else-if="course.is_published" class="flex items-center gap-2"><Progress :value="course.progress" :label="$t('Progression moyenne')" /><span class="text-ink-soft tabular shrink-0 text-sm">{{ course.progress }} %</span></span>
                 <StatusTag v-else class="justify-self-start">{{ $t('Brouillon') }}</StatusTag>
             </li>
         </ul>

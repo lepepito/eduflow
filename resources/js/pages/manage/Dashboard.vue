@@ -58,7 +58,7 @@ const tasks = computed(() =>
             <ul v-else class="border-rule-strong border-t">
                 <li v-for="exam in exams" :key="exam.id" class="border-b py-3">
                     <p class="flex items-center gap-2 font-medium">{{ exam.title }}<StatusTag v-if="exam.is_open" tone="red">{{ $t('En cours') }}</StatusTag></p>
-                    <p class="text-ink-soft text-sm">{{ formatDateTime(exam.opens_at) }}</p>
+                    <p class="text-ink-soft text-sm">{{ exam.is_open ? $t('fermeture :date', { date: formatDateTime(exam.closes_at) }) : formatDateTime(exam.opens_at) }}</p>
                     <p v-if="exam.is_open" class="mt-1 flex flex-wrap gap-3 text-sm"><Link v-for="room in exam.rooms" :key="room.id" :href="proctor.rooms.show(room.id)" class="text-pen-blue underline underline-offset-4">{{ $t('Suivre :room', { room: room.name }) }}</Link></p>
                 </li>
             </ul>

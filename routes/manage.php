@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 | Surveillance d'examen : le surveillant de la salle, ou un responsable de l'établissement.
 */
 Route::middleware(['auth', 'role:proctor|manager|trainer'])->prefix('proctor')->name('proctor.')->controller(RoomController::class)->group(function () {
-    Route::get('/', 'index')->middleware('role:proctor')->name('dashboard');
+    Route::get('/', 'index')->middleware('role:proctor|trainer')->name('dashboard');
 
     Route::middleware('can:proctor,room')->prefix('rooms/{room}')->name('rooms.')->group(function () {
         Route::get('/', 'show')->name('show');

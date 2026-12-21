@@ -45,6 +45,8 @@ final class SettleOrder
 
             if ($isPaid) {
                 $this->fulfil($order);
+            } else {
+                ActivityLog::record('order.failed', $order, ['label' => $order->label, 'total' => $order->total_cents], $order->user);
             }
 
             return $order;
@@ -69,9 +71,10 @@ final class SettleOrder
 
         $order->user->notify(new AppNotice(
             title: 'Paiement confirmé',
-            body: "« {$order->label} » est disponible dans vos cours.",
+            body: '« :label » est disponible dans vos cours.',
             url: route('learn.dashboard'),
             icon: 'payment',
+            params: ['label' => $order->label],
         ));
     }
 

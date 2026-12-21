@@ -52,13 +52,12 @@ final class PublishGrades
 
     private function notify(Course $course, Grade $grade): void
     {
-        $what = $grade->evaluation === null ? 'Note finale' : $grade->evaluation->title;
-
         $grade->user->notify(new AppNotice(
             title: 'Une note vient d\'être publiée',
-            body: "{$what}, {$course->title}.",
+            body: $grade->evaluation === null ? 'Note finale de « :course ».' : ':exam, dans « :course ».',
             url: route('learn.grades'),
             icon: 'grade',
+            params: ['exam' => $grade->evaluation?->title ?? '', 'course' => $course->title],
         ));
     }
 }

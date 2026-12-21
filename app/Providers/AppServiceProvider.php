@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // `composer run dev` lance aussi le temps réel et le planificateur.
+        DevCommands::artisan('reverb:start', 'reverb');
+        DevCommands::artisan('schedule:work', 'schedule');
     }
 
     /**
@@ -32,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // En développement, une relation oubliée (requêtes en cascade) lève une erreur au lieu de ralentir la page.
+        Model::preventLazyLoading(app()->runningUnitTests());
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

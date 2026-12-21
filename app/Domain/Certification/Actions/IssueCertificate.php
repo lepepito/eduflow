@@ -70,9 +70,10 @@ final class IssueCertificate
 
         $user->notify(new AppNotice(
             title: 'Votre certificat est prêt',
-            body: "Vous avez validé « {$course->title} ».",
+            body: 'Vous avez validé « :course ».',
             url: route('learn.certificates'),
             icon: 'certificate',
+            params: ['course' => $course->title],
         ));
 
         return $certificate;

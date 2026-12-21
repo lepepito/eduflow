@@ -64,7 +64,7 @@ class AppealController extends Controller
 
         // Une rectification prévient déjà l'apprenant.
         if ($data['decision'] === AppealStatus::Rejected->value) {
-            $appeal->user->notify(new AppNotice(title: __('Réponse à votre recours'), body: $data['response'], url: route('learn.grades'), icon: 'grade'));
+            $appeal->user->notify(new AppNotice(title: 'Réponse à votre recours', body: $data['response'], url: route('learn.grades'), icon: 'grade'));
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Réponse envoyée.')]);

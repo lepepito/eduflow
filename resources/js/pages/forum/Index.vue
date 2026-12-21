@@ -18,12 +18,22 @@ const props = defineProps<{
     course: { title: string; slug: string; code: string; cover: string };
     threads: { id: number; title: string; is_pinned: boolean; is_locked: boolean; last_post_at: string; author: string; replies: number; is_solved: boolean }[];
     isLearner: boolean;
+    isOwner: boolean;
 }>();
 const page = usePage();
-const back = computed(() => ({
-    label: props.course.title,
-    href: props.isLearner ? learn.courses.show(props.course.slug) : page.props.auth.user!.roles.includes('trainer') ? teach.content.show(props.course.slug) : page.props.auth.user!.home,
-}));
+const back = computed(() => {
+    const { slug, title } = props.course;
+
+    if (props.isLearner) {
+        return { label: title, href: learn.courses.show(slug) };
+    }
+
+    if (page.props.auth.user!.roles.includes('trainer')) {
+        return { label: title, href: props.isOwner ? teach.content.show(slug) : teach.learners.index(slug) };
+    }
+
+    return { label: title, href: page.props.auth.user!.home };
+});
 const isWriting = ref(false);
 const form = useForm({ title: '', body: '' });
 </script>

@@ -1,8 +1,10 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Domain\Assessment\Actions\CloseExpiredAttempts;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Remet les copies dont le temps est écoulé, même si le navigateur du candidat est fermé (C3).
+Schedule::call(fn (CloseExpiredAttempts $close) => $close())->name('close-expired-attempts')->everyMinute()->withoutOverlapping();
+
+// Applique les durées de conservation (§8).
+Schedule::command('eduflow:purge')->dailyAt('03:15');

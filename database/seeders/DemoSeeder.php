@@ -471,7 +471,7 @@ class DemoSeeder extends Seeder
         // Quelques candidats ont déjà commencé, pour que la salle ne soit pas vide.
         $final->update(['access_rule' => null]);
         $this->at('-12 minutes', function () use ($final, $rooms): void {
-            $started = $this->learners->slice(12, 23)->values()->map(fn (User $u) => app(StartAttempt::class)($final, $u));
+            $started = $this->learners->slice(12, 22)->values()->map(fn (User $u) => app(StartAttempt::class)($final, $u));
             $started->each(fn (Attempt $a) => $this->simulator->answer($a, share: mt_rand(20, 80) / 100));
             foreach ([[2, IncidentType::TabHidden], [2, IncidentType::WindowBlur], [5, IncidentType::Paste], [9, IncidentType::FullscreenExit]] as [$i, $type]) {
                 app(ReportIncident::class)($started[$i], $type);

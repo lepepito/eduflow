@@ -37,6 +37,7 @@ class ForumController extends Controller
                     'is_solved' => $thread->solution_post_id !== null,
                 ]),
             'isLearner' => $request->user()->isEnrolledIn($course),
+            'isOwner' => $request->user()->can('update', $course),
         ]);
     }
 
@@ -162,10 +163,11 @@ class ForumController extends Controller
 
         foreach ($participants as $participant) {
             $participant->notify(new AppNotice(
-                title: "{$author->name} a répondu dans le forum",
+                title: ':name a répondu dans le forum',
                 body: $thread->title,
                 url: route('forum.show', [$course, $thread]),
                 icon: 'forum',
+                params: ['name' => $author->name],
             ));
         }
     }

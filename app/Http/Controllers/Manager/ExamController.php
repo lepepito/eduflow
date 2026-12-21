@@ -103,10 +103,11 @@ class ExamController extends Controller
         $learners = User::whereIn('id', $evaluation->course->enrollments()->active()->pluck('user_id'))->get();
 
         Notification::send($learners, new AppNotice(
-            title: __('Examen planifié : :title', ['title' => $evaluation->title]),
-            body: __('Ouverture le :date.', ['date' => $opensAt->timezone(config('eduflow.timezone'))->locale('fr')->isoFormat('dddd D MMMM [à] HH:mm')]),
+            title: 'Examen planifié : :title',
+            body: 'Ouverture : :date.',
             url: route('learn.evaluations.show', $evaluation),
             icon: 'exam',
+            params: ['title' => $evaluation->title, 'date' => $opensAt->toIso8601String()],
         ));
     }
 }

@@ -9,6 +9,7 @@ use App\Domain\Assessment\Enums\AttemptStatus;
 use App\Domain\Assessment\Events\RoomMessagePosted;
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Models\ExamRoom;
+use App\Domain\Identity\Enums\Role;
 use App\Domain\Identity\Models\ActivityLog;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\RoomPresenter;
@@ -30,6 +31,9 @@ class RoomController extends Controller
             ->sortByDesc('evaluation.opens_at')
             ->map(RoomPresenter::summary(...))
             ->groupBy('window');
+
+        // Un formateur n'a cette page que s'il est désigné surveillant d'une salle.
+        abort_if($rooms->isEmpty() && ! $request->user()->hasRole(Role::Proctor), 403);
 
         return Inertia::render('proctor/Dashboard', [
             'open' => $rooms->get('open', []),

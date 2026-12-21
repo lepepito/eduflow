@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Assessment\Models\ExamRoom;
 use App\Domain\Assessment\Services\GradingQueue;
 use App\Domain\Grades\Enums\AppealStatus;
 use App\Domain\Grades\Models\Appeal;
@@ -33,6 +34,7 @@ class HandleInertiaRequests extends Middleware
     {
         return array_filter([
             'grading' => $user?->hasRole(Role::Trainer) ? app(GradingQueue::class)->pendingCount($user) : 0,
+            'rooms' => $user?->hasRole(Role::Trainer) ? ExamRoom::where('proctor_id', $user->id)->count() : 0,
             'appeals' => $user?->hasRole(Role::Manager) ? Appeal::where('status', AppealStatus::Open)->whereHas('grade')->count() : 0,
         ]);
     }

@@ -25,9 +25,10 @@ final class CancelEnrollment
 
         $promoted?->user->notify(new AppNotice(
             title: 'Une place s\'est libérée',
-            body: "Vous êtes maintenant inscrit au cours « {$promoted->course->title} ».",
+            body: 'Vous êtes maintenant inscrit au cours « :course ».',
             url: route('learn.courses.show', $promoted->course),
             icon: 'course',
+            params: ['course' => $promoted->course->title],
         ));
     }
 

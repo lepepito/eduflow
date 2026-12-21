@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Clock, Megaphone, TriangleAlert, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
@@ -14,11 +14,16 @@ import { t } from '@/lib/i18n';
 import SeatCard from '@/proctor/SeatCard.vue';
 import type { Incident, RoomState, Seat } from '@/proctor/useRoom';
 import { useRoom } from '@/proctor/useRoom';
+import manage from '@/routes/manage';
 import proctor from '@/routes/proctor';
 import type { RoomSummary } from '@/types';
 
 /** Plan de salle : une case par table, qui change en direct. Le tableau noir porte les annonces (C6). */
 const props = defineProps<{ room: RoomSummary; state: RoomState }>();
+
+// Le responsable arrive de la page Examens, le surveillant de la liste de ses salles.
+const roles = usePage().props.auth.user!.roles;
+const back = roles.includes('proctor') || roles.includes('trainer') ? { label: 'Salles d\'examen', href: proctor.dashboard() } : { label: 'Examens', href: manage.exams.index() };
 
 const lastEvent = ref('');
 const { seats, messages, flashing, counts, isLive, isOffline, elapsed, remaining, send } = useRoom(props.room.id, props.state, (seat, incident) => {
@@ -102,7 +107,7 @@ const collect = async () => {
     <Head :title="`${room.name}, ${room.evaluation.title}`" />
     <div class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div class="min-w-0 flex-1">
-            <Link :href="proctor.dashboard()" class="text-ink-soft hover:text-pen-blue inline-flex items-center gap-1.5 text-sm"><ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{ $t('Salles d\'examen') }}</Link>
+            <Link :href="back.href" class="text-ink-soft hover:text-pen-blue inline-flex items-center gap-1.5 text-sm"><ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{ $t(back.label) }}</Link>
             <h1 class="text-2xl leading-tight font-bold tracking-tight">{{ room.evaluation.title }}</h1>
         </div>
         <div class="flex flex-wrap gap-2">

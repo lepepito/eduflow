@@ -3,6 +3,7 @@
 namespace App\Domain\Assessment\Actions;
 
 use App\Domain\Assessment\Enums\AttemptStatus;
+use App\Domain\Assessment\Events\ProctorFeed;
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Models\Evaluation;
 use App\Domain\Assessment\Models\ExamRoom;
@@ -26,7 +27,7 @@ final class StartAttempt
 
     public function __invoke(Evaluation $evaluation, User $user): Attempt
     {
-        return DB::transaction(function () use ($evaluation, $user): Attempt {
+        $attempt = DB::transaction(function () use ($evaluation, $user): Attempt {
             // Verrou sur le candidat : un double clic ne crée pas deux copies.
             User::whereKey($user->id)->lockForUpdate()->first();
 
@@ -68,6 +69,13 @@ final class StartAttempt
 
             return $attempt;
         });
+
+        // Le surveillant voit la place s'occuper.
+        if ($attempt->wasRecentlyCreated) {
+            ProctorFeed::status($attempt);
+        }
+
+        return $attempt;
     }
 
     /** Les questions tirées et leur ordre sont figés : modifier la banque pendant l'examen ne change rien. */

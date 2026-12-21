@@ -15,14 +15,13 @@ use Illuminate\Support\Collection;
  */
 final class AnswerSimulator
 {
-    private const ESSAYS = [
-        'Une table en 2FN n\'a pas de dépendance partielle, mais elle peut garder une dépendance transitive. Exemple : Commande(id, client, code_postal, ville). La ville dépend du code postal, donc elle est répétée à chaque commande.',
-        'Sans clé étrangère, rien n\'empêche d\'insérer une commande pour un client qui n\'existe pas. Le gain à l\'écriture est faible, alors que réparer des données orphelines coûte cher.',
-        'La 2FN enlève les redondances liées à une partie de la clé. Il en reste si un attribut dépend d\'un autre attribut.',
-        'Le tri par insertion est en O(n²) mais il devient linéaire quand la liste est presque triée. Je le choisirais pour ajouter quelques éléments à une liste déjà triée.',
-    ];
+    /** @var array<string, list<array{0: string, 1: string}>> */
+    private readonly array $essays;
 
-    private const CODE = "SELECT m.titre, e.nom, i.note\nFROM   inscription i\nJOIN   etudiant e ON e.id = i.etudiant_id\nJOIN   module   m ON m.id = i.module_id\nWHERE  i.note = (SELECT MAX(j.note) FROM inscription j WHERE j.module_id = i.module_id);";
+    public function __construct()
+    {
+        $this->essays = require __DIR__.'/essays.php';
+    }
 
     /** Niveau entre 0 et 1, stable pour un même apprenant. */
     public function ability(int $userId): float
@@ -65,7 +64,13 @@ final class AnswerSimulator
         }
 
         [$a, $b, $shared] = $best;
-        $questions = Question::findMany($shared)->filter(fn (Question $q) => $q->type->isAutoGraded())->take(5);
+        [$written, $closed] = Question::findMany($shared)->partition(fn (Question $q) => ! $q->type->isAutoGraded());
+        $questions = $closed->take(5);
+
+        // Un long texte recopié, avec deux mots changés.
+        foreach ([$a => ['par exemple', 'recopiée'], $b => ['typiquement', 'répétée']] as $attemptId => [$for, $copied]) {
+            Answer::where('attempt_id', $attemptId)->whereIn('question_id', $written->pluck('id'))->update(['value' => json_encode(['text' => "Une table en deuxième forme normale ne dépend jamais d'une partie de sa clé, mais on y trouve encore des redondances quand un attribut dépend d'un autre attribut qui n'est pas la clé. On peut prendre {$for} une table Livre avec un identifiant, un titre, le nom de l'éditeur et l'adresse de l'éditeur. L'adresse dépend de l'éditeur et pas du livre, donc elle est {$copied} pour chaque livre du même éditeur, et si l'éditeur déménage il faut corriger toutes les lignes sans en oublier une seule."])]);
+        }
 
         foreach ($questions as $question) {
             Answer::whereIn('attempt_id', [$a, $b])
@@ -74,17 +79,29 @@ final class AnswerSimulator
         }
     }
 
-    /** @return array<string, mixed>|null */
-    private function value(Question $question, float $ability): ?array
+    /**
+     * Réponse rédigée d'un candidat de ce niveau, et commentaire du correcteur.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function essay(Question $question, float $ability): ?array
     {
-        if ($question->type === QuestionType::Open) {
-            return ['text' => self::ESSAYS[array_rand(self::ESSAYS)]];
+        foreach ($this->essays as $extract => $levels) {
+            if (str_contains($question->statement, $extract)) {
+                return $levels[$ability < 0.45 ? 0 : ($ability < 0.72 ? 1 : 2)];
+            }
         }
-        if ($question->type === QuestionType::Code) {
-            return ['code' => self::CODE];
-        }
-        if ($question->type === QuestionType::File) {
-            return null;
+
+        return null;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function value(Question $question, float $ability): ?array
+    {
+        if (! $question->type->isAutoGraded()) {
+            $text = $this->essay($question, $ability)[0] ?? null;
+
+            return $text === null ? null : [$question->type === QuestionType::Code ? 'code' : 'text' => $text];
         }
 
         // Modèle logistique : à niveau égal à la difficulté, une chance sur deux.

@@ -104,12 +104,12 @@ class DemoSeeder extends Seeder
 
         $this->people();
         $this->at('-90 days', fn () => $this->catalog());
-        $this->at('-80 days', fn () => $this->enrollments());
+        $this->enrollments();
         $this->learning();
         $this->at('-14 days', fn () => $this->pastExam());
         $this->at('-3 days', fn () => $this->examToGrade());
         $this->openExams();
-        $this->at('-6 days', fn () => $this->commerce());
+        $this->commerce();
         $this->community();
         $this->showcaseLearner();
 
@@ -349,16 +349,15 @@ class DemoSeeder extends Seeder
             $this->courses[$key]->groups()->create(['name' => 'Session ouverte', 'trainer_id' => $this->trainer->id]);
         }
 
-        foreach ($everyone->values() as $i => $learner) {
-            $enroll($learner, $this->courses['bdd'], EnrollmentSource::Import, $i % 2 === 0 ? $groupA : $groupB);
-            $enroll($learner, $this->courses['algo'], EnrollmentSource::Import, $algo);
-            if ($i % 3 !== 2) {
-                $enroll($learner, $this->courses['res'], EnrollmentSource::Import, $res);
-            }
-            // Cours limité à 12 places : les suivants attendent.
-            if ($i > 4 && $i < 20) {
-                $enroll($learner, $this->courses['oral'], EnrollmentSource::Individual, $oral);
-            }
+        // La rentrée inscrit des promotions entières, puis les inscriptions libres arrivent une à une.
+        $this->at('-68 days', fn () => $everyone->values()->each(fn (User $u, int $i) => $enroll($u, $this->courses['bdd'], EnrollmentSource::Import, $i % 2 === 0 ? $groupA : $groupB)));
+        $this->at('-60 days', fn () => $everyone->take(26)->each(fn (User $u) => $enroll($u, $this->courses['algo'], EnrollmentSource::Import, $algo)));
+        $this->at('-53 days', fn () => $everyone->slice(26)->each(fn (User $u) => $enroll($u, $this->courses['algo'], EnrollmentSource::Import, $algo)));
+        $this->at('-46 days', fn () => $everyone->filter(fn (User $u, int $i) => $i % 3 !== 2)->each(fn (User $u) => $enroll($u, $this->courses['res'], EnrollmentSource::Import, $res)));
+
+        // Cours limité à 12 places : les trois derniers attendent.
+        foreach ($everyone->slice(5, 15)->values() as $i => $learner) {
+            $this->at('-'.(38 - $i * 2).' days', fn () => $enroll($learner, $this->courses['oral'], EnrollmentSource::Individual, $oral));
         }
 
         $this->courses['web']->accessCodes()->create(['code' => 'LARAVEL-27', 'quota' => 30, 'expires_at' => now()->addMonths(8)]);
@@ -381,13 +380,13 @@ class DemoSeeder extends Seeder
                     continue;
                 }
 
-                $count = (int) round(count($keys) * min(1, max(0.1, $pace + mt_rand(-10, 10) / 100)));
+                $done = array_slice($keys, 0, (int) max(1, round(count($keys) * min(1, max(0.1, $pace + mt_rand(-10, 10) / 100)))));
+                // Les leçons s'étalent du 44e jour jusqu'à la dernière visite, récente sauf pour un décrocheur.
+                $last = $isDropout ? mt_rand(22, 34) : mt_rand(0, mt_rand(2, 11));
 
-                foreach (array_slice($keys, 0, $count) as $n => $key) {
-                    $daysAgo = $isDropout ? 40 - $n * 2 : max(0, 38 - $n * 5 - mt_rand(0, 6));
-                    Date::setTestNow(CarbonImmutable::now()->subDays($daysAgo)->subMinutes(mt_rand(0, 600)));
-                    $record($learner, $this->courses[$courseKey], $this->lessons["{$courseKey}.{$key}"], 30, completed: true);
-                    Date::setTestNow();
+                foreach ($done as $n => $key) {
+                    $daysAgo = count($done) === 1 ? $last : (int) round(44 - (44 - $last) * $n / (count($done) - 1));
+                    $this->at("-{$daysAgo} days -".mt_rand(0, 600).' minutes', fn () => $record($learner, $this->courses[$courseKey], $this->lessons["{$courseKey}.{$key}"], 30, completed: true));
                 }
             }
         }
@@ -442,9 +441,13 @@ class DemoSeeder extends Seeder
         $attempts = $this->simulateCandidates($exam, $this->withSalma($this->learners->take(18)));
         $attempts->each(fn (Attempt $a) => app(SubmitAttempt::class)($a));
 
-        // La première correction est faite pour douze copies ; la seconde reste à faire.
-        AttemptQuestion::whereIn('attempt_id', $attempts->take(12)->pluck('id'))->whereNull('score')->with('question')->get()
-            ->each(fn (AttemptQuestion $item) => app(SubmitCorrection::class)($item, $this->colleague, round($item->points * mt_rand(4, 9) / 10 * 2) / 2, null, null));
+        $omar = $this->user('Omar Lahlou', 'omar.lahlou@eduflow.test', Role::Trainer);
+        $this->courses['algo']->groups()->create(['name' => 'Rattrapage', 'trainer_id' => $omar->id]);
+
+        // Leïla a corrigé douze copies. Omar en a relu quatre et contredit la première : Karim devra arbitrer.
+        $toGrade = AttemptQuestion::whereIn('attempt_id', $attempts->take(12)->pluck('id'))->whereNull('score')->with('question', 'attempt')->get();
+        $toGrade->each(fn (AttemptQuestion $item) => $this->correct($item, $this->colleague));
+        $toGrade->take(4)->each(fn (AttemptQuestion $item, int $i) => $this->correct($item, $omar, $i === 0 ? -0.6 : -0.05));
         AnalyzeEvaluation::dispatchSync($exam);
     }
 
@@ -457,8 +460,8 @@ class DemoSeeder extends Seeder
             'instructions' => "Aucun document autorisé. Répondez aux questions dans l'ordre de votre choix.\nLes requêtes s'écrivent en SQL standard, sans tenir compte des majuscules.",
         ]);
         $rooms = [
-            $final->rooms()->create(['name' => 'Amphi 1', 'proctor_id' => $this->proctor->id, 'capacity' => 30]),
-            $final->rooms()->create(['name' => 'Salle B12', 'proctor_id' => $this->proctor->id, 'capacity' => 30]),
+            $final->rooms()->create(['name' => 'Amphi 1', 'proctor_id' => $this->proctor->id, 'capacity' => 20]),
+            $final->rooms()->create(['name' => 'Salle B12', 'proctor_id' => $this->proctor->id, 'capacity' => 20]),
         ];
         $this->courses['bdd']->gradingComponents()->createMany([
             ['kind' => 'evaluation', 'evaluation_id' => $final->id, 'label' => 'Examen final', 'weight' => 50],
@@ -468,7 +471,7 @@ class DemoSeeder extends Seeder
         // Quelques candidats ont déjà commencé, pour que la salle ne soit pas vide.
         $final->update(['access_rule' => null]);
         $this->at('-12 minutes', function () use ($final, $rooms): void {
-            $started = $this->learners->slice(12, 14)->values()->map(fn (User $u) => app(StartAttempt::class)($final, $u));
+            $started = $this->learners->slice(12, 23)->values()->map(fn (User $u) => app(StartAttempt::class)($final, $u));
             $started->each(fn (Attempt $a) => $this->simulator->answer($a, share: mt_rand(20, 80) / 100));
             foreach ([[2, IncidentType::TabHidden], [2, IncidentType::WindowBlur], [5, IncidentType::Paste], [9, IncidentType::FullscreenExit]] as [$i, $type]) {
                 app(ReportIncident::class)($started[$i], $type);
@@ -493,6 +496,7 @@ class DemoSeeder extends Seeder
 
     private function commerce(): void
     {
+        Date::setTestNow(CarbonImmutable::now()->subDays(75));
         $pack = Offer::create(['institution_id' => $this->safi->id, 'kind' => 'pack', 'title' => 'Pack bureau efficace', 'description' => 'Deux formations courtes pour présenter des chiffres et les défendre à l\'oral.', 'price_cents' => 35000]);
         $pack->courses()->attach([$this->courses['xls']->id, $this->courses['oral']->id]);
 
@@ -503,14 +507,24 @@ class DemoSeeder extends Seeder
 
         Coupon::create(['institution_id' => $this->safi->id, 'code' => 'RENTREE20', 'percent_off' => 20, 'max_uses' => 50, 'expires_at' => now()->addMonths(3)]);
 
-        // Des ventes réparties sur les dernières semaines, pour le tableau de bord.
+        Date::setTestNow();
+
+        // Des ventes réparties sur dix semaines, de plus en plus nombreuses, pour le tableau de bord.
         $gateway = app(SimulatedGateway::class);
         $items = [$this->courses['secu'], $this->courses['xls'], $pack];
 
-        foreach ($this->learners->slice(18, 17)->values() as $i => $buyer) {
-            Date::setTestNow(CarbonImmutable::now()->subDays((int) (40 * (1 - $i / 17)))->addMinutes(mt_rand(0, 500)));
-            $order = app(PlaceOrder::class)($buyer, $items[$i % 3], $i % 5 === 0 ? 'RENTREE20' : null);
-            app(SettleOrder::class)($gateway->parseNotification(...$gateway->simulateNotification($order, $i % 8 !== 7)));
+        for ($n = 0; $n < 34; $n++) {
+            $daysAgo = (int) round(68 * (1 - ($n / 33) ** 0.7));
+            [$buyer, $item] = [$this->learners[($n * 7 + 3) % 38], $items[intdiv($n, 2) % 3]];
+
+            if ($item instanceof Course && $buyer->isEnrolledIn($item)) {
+                continue;
+            }
+
+            $this->at("-{$daysAgo} days -".mt_rand(0, 900).' minutes', function () use ($gateway, $buyer, $item, $n): void {
+                $order = app(PlaceOrder::class)($buyer, $item, $n % 5 === 0 ? 'RENTREE20' : null);
+                app(SettleOrder::class)($gateway->parseNotification(...$gateway->simulateNotification($order, $n % 9 !== 7)));
+            });
         }
     }
 
@@ -623,15 +637,19 @@ class DemoSeeder extends Seeder
         return collect([$this->salma])->concat($learners);
     }
 
+    /** Note chaque critère selon le niveau du candidat ; `$bias` rend un correcteur plus sévère ou plus généreux. */
+    private function correct(AttemptQuestion $item, User $grader, float $bias = 0): void
+    {
+        $ability = $this->simulator->ability($item->attempt->user_id);
+        $level = min(1, max(0, $ability + 0.05 + $bias));
+        $scores = array_map(fn (array $criterion) => round($criterion['points'] * $level * 2) / 2, $item->question->rubric);
+
+        app(SubmitCorrection::class)($item, $grader, array_sum($scores), $scores, $this->simulator->essay($item->question, $ability)[1] ?? null);
+    }
+
     private function gradeOpenQuestions(Evaluation $exam, User $grader): void
     {
-        $comments = ['Bien vu, mais l\'exemple manque.', 'Définition juste, exemple à développer.', 'Très clair.', 'Confusion entre 2FN et 3FN.', 'Argument solide.', null];
-
         AttemptQuestion::whereIn('attempt_id', $exam->attempts()->pluck('id'))->whereNull('score')->with('question', 'attempt')->get()
-            ->each(function (AttemptQuestion $item) use ($grader, $comments): void {
-                $level = min(1, max(0.1, $this->simulator->ability($item->attempt->user_id) + mt_rand(-15, 15) / 100));
-                $scores = array_map(fn (array $criterion) => round($criterion['points'] * $level * 2) / 2, $item->question->rubric);
-                app(SubmitCorrection::class)($item, $grader, array_sum($scores), $scores, $comments[array_rand($comments)]);
-            });
+            ->each(fn (AttemptQuestion $item) => $this->correct($item, $grader));
     }
 }

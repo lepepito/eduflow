@@ -2,46 +2,48 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Identity\Enums\Role;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
-    public function version(Request $request): ?string
-    {
-        return parent::version($request);
-    }
-
-    /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
-     * @return array<string, mixed>
-     */
+    /** Données partagées par toutes les pages. @return array<string, mixed> */
     public function share(Request $request): array
     {
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'auth' => [
-                'user' => $request->user(),
-            ],
+            'locale' => app()->getLocale(),
+            'auth' => ['user' => fn () => $this->user($request->user())],
+            'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function user(?User $user): ?array
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        $user->loadMissing('institution', 'roles');
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'locale' => $user->locale,
+            'two_factor_enabled' => $user->two_factor_confirmed_at !== null,
+            'roles' => $user->roles->pluck('name')->all(),
+            'role_label' => $user->mainRole()->label(),
+            'home' => route($user->mainRole()->home()),
+            'institution' => $user->institution?->only('id', 'name', 'city'),
+            'can_teach' => $user->hasRole(Role::Trainer),
         ];
     }
 }

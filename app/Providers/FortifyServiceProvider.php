@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Domain\Identity\Models\Institution;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -51,6 +53,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
+            'demoAccounts' => $this->demoAccounts(),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/ResetPassword', [
@@ -65,11 +68,34 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::registerView(fn () => Inertia::render('auth/Register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'institutions' => Institution::orderBy('name')->get(['id', 'name', 'city']),
         ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/TwoFactorChallenge'));
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/ConfirmPassword'));
+    }
+
+    /**
+     * Comptes ouverts en un clic depuis la page de connexion, en mode démonstration seulement.
+     *
+     * @return list<array{name: string, email: string, role: string}>
+     */
+    private function demoAccounts(): array
+    {
+        if (! config('eduflow.demo')) {
+            return [];
+        }
+
+        return User::with('roles')
+            ->whereIn('email', array_map(
+                fn (string $name) => "{$name}@eduflow.test",
+                ['apprenant', 'formateur', 'surveillant', 'responsable', 'admin'],
+            ))
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (User $user) => ['name' => $user->name, 'email' => $user->email, 'role' => $user->mainRole()->label()])
+            ->all();
     }
 
     /**

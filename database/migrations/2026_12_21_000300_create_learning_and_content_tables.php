@@ -35,6 +35,8 @@ return new class extends Migration
             $table->unsignedBigInteger('size')->default(0);
             $table->unsignedInteger('duration_s')->nullable();
             $table->boolean('is_protected')->default(true);
+            // Sous-titres WebVTT, qui servent aussi de transcription (B4).
+            $table->text('captions')->nullable();
             $table->timestamps();
         });
 

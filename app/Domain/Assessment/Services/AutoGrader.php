@@ -41,12 +41,10 @@ final class AutoGrader
         }
 
         foreach ($answer as $value) {
-            $filled = is_array($value)
-                ? array_filter($value, fn ($v) => $v !== null && trim((string) $v) !== '') !== []
-                : $value !== null && $value !== '' && (! is_string($value) || trim($value) !== '');
-
-            if ($filled) {
-                return false;
+            foreach (is_array($value) ? $value : [$value] as $part) {
+                if (is_bool($part) || trim($this->text($part)) !== '') {
+                    return false;
+                }
             }
         }
 
@@ -61,6 +59,7 @@ final class AutoGrader
      */
     private function multiple(array $expected, array $given): float
     {
+        $given = array_unique(array_map($this->text(...), $given));
         $right = count(array_intersect($given, $expected));
         $wrong = count(array_diff($given, $expected));
 
@@ -76,7 +75,7 @@ final class AutoGrader
         $right = 0;
 
         foreach ($expected as $blank => $accepted) {
-            $answer = $this->normalize((string) ($given[$blank] ?? ''));
+            $answer = $this->normalize($this->text($given[$blank] ?? null));
 
             if (in_array($answer, array_map($this->normalize(...), $accepted), true)) {
                 $right++;
@@ -95,6 +94,12 @@ final class AutoGrader
         $right = count(array_filter($expected, fn (string $target, string $source) => ($given[$source] ?? null) === $target, ARRAY_FILTER_USE_BOTH));
 
         return $right / count($expected);
+    }
+
+    /** Une réponse vient du navigateur : on n'en garde que ce qui est un texte ou un nombre. */
+    private function text(mixed $value): string
+    {
+        return is_string($value) || is_int($value) || is_float($value) ? (string) $value : '';
     }
 
     /** Majuscules, accents et espaces en trop ne font pas perdre de points. */

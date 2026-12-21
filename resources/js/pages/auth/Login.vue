@@ -1,107 +1,65 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
-import InputError from '@/components/InputError.vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import Field from '@/components/Field.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
-import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
-defineOptions({
-    layout: {
-        title: 'Log in to your account',
-        description: 'Enter your email and password below to log in',
-    },
-});
-
+defineOptions({ layout: { title: 'Se connecter' } });
 defineProps<{
     status?: string;
     canResetPassword: boolean;
+    demoAccounts: { role: string; name: string; email: string }[];
 }>();
+
+const form = useForm({ email: '', password: '', remember: false });
+const submit = () => form.submit(store(), { onError: () => form.reset('password') });
+
+// Uniquement en mode démonstration : ouvre un compte de test en un clic.
+function openDemo(email: string) {
+    form.email = email;
+    form.password = 'password';
+    submit();
+}
 </script>
 
 <template>
-    <Head title="Log in" />
+    <Head :title="$t('Se connecter')" />
+    <p v-if="status" class="text-pen-green mb-5">{{ status }}</p>
 
-    <div
-        v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
-    >
-        {{ status }}
-    </div>
-
-    <Form
-        v-bind="store.form()"
-        :reset-on-success="['password']"
-        v-slot="{ errors, processing }"
-        class="flex flex-col gap-6"
-    >
-        <div class="grid gap-6">
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
-                <Input
-                    id="email"
-                    type="email"
-                    name="email"
-                    required
-                    v-focus
-                    :tabindex="1"
-                    autocomplete="email"
-                    placeholder="email@example.com"
-                />
-                <InputError :message="errors.email" />
-            </div>
-
-            <div class="grid gap-2">
-                <div class="flex items-center justify-between">
-                    <Label for="password">Password</Label>
-                    <TextLink
-                        v-if="canResetPassword"
-                        :href="request()"
-                        class="text-sm"
-                        :tabindex="5"
-                    >
-                        Forgot your password?
-                    </TextLink>
-                </div>
-                <PasswordInput
-                    id="password"
-                    name="password"
-                    required
-                    :tabindex="2"
-                    autocomplete="current-password"
-                    placeholder="Password"
-                />
-                <InputError :message="errors.password" />
-            </div>
-
-            <div class="flex items-center justify-between">
-                <Label for="remember" class="flex items-center space-x-3">
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
-                    <span>Remember me</span>
-                </Label>
-            </div>
-
-            <Button
-                type="submit"
-                class="mt-4 w-full"
-                :tabindex="4"
-                :disabled="processing"
-                data-test="login-button"
-            >
-                <Spinner v-if="processing" />
-                Log in
-            </Button>
+    <form class="grid gap-5" @submit.prevent="submit">
+        <Field :label="$t('Adresse e-mail')" for="email" :error="form.errors.email">
+            <Input id="email" v-model="form.email" v-focus type="email" name="email" required autocomplete="email" dir="ltr" />
+        </Field>
+        <Field :label="$t('Mot de passe')" for="password" :error="form.errors.password">
+            <PasswordInput id="password" v-model="form.password" name="password" required autocomplete="current-password" />
+        </Field>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <label class="flex items-center gap-2"><Checkbox v-model="form.remember" />{{ $t('Rester connecté') }}</label>
+            <Link v-if="canResetPassword" :href="request()" class="text-pen-blue underline underline-offset-4">{{ $t('Mot de passe oublié') }}</Link>
         </div>
+        <Button type="submit" size="lg" :disabled="form.processing" data-test="login-button"><Spinner v-if="form.processing" />{{ $t('Se connecter') }}</Button>
+    </form>
 
-        <div class="text-center text-sm text-muted-foreground">
-            Don't have an account?
-            <TextLink :href="register()" :tabindex="5">Sign up</TextLink>
-        </div>
-    </Form>
+    <p class="text-ink-soft mt-6 text-sm">
+        {{ $t('Pas encore de compte ?') }}
+        <Link :href="register()" class="text-pen-blue underline underline-offset-4">{{ $t('Créer un compte') }}</Link>
+    </p>
+
+    <section v-if="demoAccounts.length" class="mt-8 border-t pt-5">
+        <h2 class="font-bold">{{ $t('Comptes de démonstration') }}</h2>
+        <ul class="mt-2 grid grid-cols-1 gap-x-4 min-[26rem]:grid-cols-2">
+            <li v-for="account in demoAccounts" :key="account.email">
+                <button type="button" class="hover:text-pen-blue group w-full py-1.5 text-start" :disabled="form.processing" @click="openDemo(account.email)">
+                    <span class="group-hover:marker block w-fit px-1 -mx-1 font-medium">{{ account.name }}</span>
+                    <span class="text-ink-soft block text-sm">{{ $t(account.role) }}</span>
+                </button>
+            </li>
+        </ul>
+    </section>
 </template>

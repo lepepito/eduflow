@@ -1,55 +1,44 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
-import { ChevronsUpDown } from '@lucide/vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { ChevronsUpDown, LogOut, Settings } from '@lucide/vue';
 import { computed } from 'vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-    useSidebar,
-} from '@/components/ui/sidebar';
 import UserInfo from '@/components/UserInfo.vue';
-import UserMenuContent from '@/components/UserMenuContent.vue';
+import { logout } from '@/routes';
+import { edit } from '@/routes/profile';
 
 const page = usePage();
-const user = computed(() => page.props.auth.user);
-const { isMobile, state } = useSidebar();
+const user = computed(() => page.props.auth.user!);
 </script>
 
 <template>
-    <SidebarMenu>
-        <SidebarMenuItem>
-            <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-                    <SidebarMenuButton
-                        size="lg"
-                        class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                        data-test="sidebar-menu-button"
-                    >
-                        <UserInfo :user="user" />
-                        <ChevronsUpDown class="ml-auto size-4" />
-                    </SidebarMenuButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                    class="w-(--reka-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                    :side="
-                        isMobile
-                            ? 'bottom'
-                            : state === 'collapsed'
-                              ? 'left'
-                              : 'bottom'
-                    "
-                    align="end"
-                    :side-offset="4"
-                >
-                    <UserMenuContent :user="user" />
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </SidebarMenuItem>
-    </SidebarMenu>
+    <DropdownMenu>
+        <DropdownMenuTrigger class="hover:bg-secondary flex w-full items-center gap-2.5 rounded-md p-2" data-test="user-menu">
+            <UserInfo :name="user.name" :detail="$t(user.role_label)" />
+            <ChevronsUpDown class="text-ink-soft size-4 shrink-0" aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent class="w-(--reka-dropdown-menu-trigger-width) min-w-60" side="top" align="start">
+            <DropdownMenuLabel class="font-normal">
+                <span class="block font-medium">{{ user.name }}</span>
+                <span class="text-ink-soft block truncate text-sm" dir="ltr">{{ user.email }}</span>
+                <span v-if="user.institution" class="text-ink-soft mt-1 block text-sm">{{ user.institution.name }}, {{ user.institution.city }}</span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem as-child>
+                <Link :href="edit()" class="w-full"><Settings />{{ $t('Paramètres') }}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem as-child>
+                <Link :href="logout()" as="button" class="w-full" data-test="logout-button" @click="router.flushAll()">
+                    <LogOut class="rtl:rotate-180" />{{ $t('Se déconnecter') }}
+                </Link>
+            </DropdownMenuItem>
+        </DropdownMenuContent>
+    </DropdownMenu>
 </template>

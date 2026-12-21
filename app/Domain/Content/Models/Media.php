@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\URL;
  * @property int $size
  * @property int|null $duration_s
  * @property bool $is_protected
+ * @property string|null $captions Sous-titres au format WebVTT.
  */
 #[Unguarded]
 class Media extends Model

@@ -41,6 +41,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
+    protected $attributes = ['locale' => 'fr', 'is_active' => true];
+
     protected function casts(): array
     {
         return [

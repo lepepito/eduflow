@@ -1,32 +1,52 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import AppearanceTabs from '@/components/AppearanceTabs.vue';
-import Heading from '@/components/Heading.vue';
-import { edit } from '@/routes/appearance';
+import SectionTitle from '@/components/SectionTitle.vue';
+import { useAppearance } from '@/composables/useAppearance';
+import { TEXT_SCALES, useTextScale } from '@/composables/useTextScale';
 
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            {
-                title: 'Appearance settings',
-                href: edit(),
-            },
-        ],
-    },
-});
+const { appearance, updateAppearance } = useAppearance();
+const { scale, setScale } = useTextScale();
+const themes = [
+    { value: 'light', label: 'Cahier', hint: 'Fond blanc, encre bleue' },
+    { value: 'dark', label: 'Tableau noir', hint: 'Fond sombre, craies de couleur' },
+    { value: 'system', label: 'Comme mon appareil', hint: 'Suit le réglage du système' },
+] as const;
 </script>
 
 <template>
-    <Head title="Appearance settings" />
-
-    <h1 class="sr-only">Appearance settings</h1>
-
-    <div class="space-y-6">
-        <Heading
-            variant="small"
-            title="Appearance settings"
-            description="Update the appearance settings for your account"
-        />
-        <AppearanceTabs />
-    </div>
+    <Head :title="$t('Affichage')" />
+    <section>
+        <SectionTitle :title="$t('Thème')" />
+        <div class="grid gap-3 sm:grid-cols-3" role="radiogroup" :aria-label="$t('Thème')">
+            <button
+                v-for="theme in themes"
+                :key="theme.value"
+                type="button"
+                role="radio"
+                :aria-checked="appearance === theme.value"
+                class="aria-checked:border-pen-blue border-rule-strong border-2 p-3 text-start"
+                @click="updateAppearance(theme.value)"
+            >
+                <span class="block font-bold">{{ $t(theme.label) }}</span>
+                <span class="text-ink-soft block text-sm">{{ $t(theme.hint) }}</span>
+            </button>
+        </div>
+    </section>
+    <section>
+        <SectionTitle :title="$t('Taille du texte')" :description="$t('S\'applique partout, y compris pendant un examen.')" />
+        <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="$t('Taille du texte')">
+            <button
+                v-for="value in TEXT_SCALES"
+                :key="value"
+                type="button"
+                role="radio"
+                :aria-checked="scale === value"
+                :aria-label="`${Math.round(value * 100)} %`"
+                class="aria-checked:border-pen-blue border-rule-strong flex size-14 items-center justify-center border-2 font-bold"
+                @click="setScale(value)"
+            >
+                <span :style="{ fontSize: `${value}rem` }">Aa</span>
+            </button>
+        </div>
+    </section>
 </template>

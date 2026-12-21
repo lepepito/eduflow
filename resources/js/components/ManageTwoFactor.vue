@@ -1,93 +1,40 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
-import { ShieldCheck } from '@lucide/vue';
 import { onUnmounted, ref } from 'vue';
-import Heading from '@/components/Heading.vue';
+import SectionTitle from '@/components/SectionTitle.vue';
 import TwoFactorRecoveryCodes from '@/components/TwoFactorRecoveryCodes.vue';
 import TwoFactorSetupModal from '@/components/TwoFactorSetupModal.vue';
 import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { disable, enable } from '@/routes/two-factor';
 
-export type Props = {
-    canManageTwoFactor?: boolean;
-    requiresConfirmation?: boolean;
-    twoFactorEnabled?: boolean;
-};
-
-withDefaults(defineProps<Props>(), {
-    canManageTwoFactor: false,
-    requiresConfirmation: false,
-    twoFactorEnabled: false,
-});
+withDefaults(defineProps<{ requiresConfirmation?: boolean; twoFactorEnabled?: boolean }>(), { requiresConfirmation: false, twoFactorEnabled: false });
 
 const { hasSetupData, clearTwoFactorAuthData } = useTwoFactorAuth();
-const showSetupModal = ref<boolean>(false);
-
+const isSetupOpen = ref(false);
 onUnmounted(() => clearTwoFactorAuthData());
 </script>
 
 <template>
-    <div v-if="canManageTwoFactor" class="space-y-6">
-        <Heading
-            variant="small"
-            title="Two-factor authentication"
-            description="Manage your two-factor authentication settings"
+    <section>
+        <SectionTitle
+            :title="$t('Double authentification')"
+            :description="
+                twoFactorEnabled
+                    ? $t('Activée. Un code à six chiffres est demandé à chaque connexion.')
+                    : $t('Ajoute un code à six chiffres, donné par votre téléphone, à chaque connexion. Recommandée pour les correcteurs et les responsables.')
+            "
         />
-
-        <div
-            v-if="!twoFactorEnabled"
-            class="flex flex-col items-start justify-start space-y-4"
-        >
-            <p class="text-sm text-muted-foreground">
-                When you enable two-factor authentication, you will be prompted
-                for a secure pin during login. This pin can be retrieved from a
-                TOTP-supported application on your phone.
-            </p>
-
-            <div>
-                <Button v-if="hasSetupData" @click="showSetupModal = true">
-                    <ShieldCheck />Continue setup
-                </Button>
-                <Form
-                    v-else
-                    v-bind="enable.form()"
-                    @success="showSetupModal = true"
-                    #default="{ processing }"
-                >
-                    <Button type="submit" :disabled="processing">
-                        Enable 2FA
-                    </Button>
-                </Form>
-            </div>
-        </div>
-
-        <div v-else class="flex flex-col items-start justify-start space-y-4">
-            <p class="text-sm text-muted-foreground">
-                You will be prompted for a secure, random pin during login,
-                which you can retrieve from the TOTP-supported application on
-                your phone.
-            </p>
-
-            <div class="relative inline">
-                <Form v-bind="disable.form()" #default="{ processing }">
-                    <Button
-                        variant="destructive"
-                        type="submit"
-                        :disabled="processing"
-                    >
-                        Disable 2FA
-                    </Button>
-                </Form>
-            </div>
-
+        <template v-if="twoFactorEnabled">
             <TwoFactorRecoveryCodes />
-        </div>
-
-        <TwoFactorSetupModal
-            v-model:isOpen="showSetupModal"
-            :requiresConfirmation="requiresConfirmation"
-            :twoFactorEnabled="twoFactorEnabled"
-        />
-    </div>
+            <Form v-bind="disable.form()" class="mt-4" #default="{ processing }">
+                <Button variant="outline" class="text-pen-red" type="submit" :disabled="processing">{{ $t('Désactiver') }}</Button>
+            </Form>
+        </template>
+        <Button v-else-if="hasSetupData" @click="isSetupOpen = true">{{ $t('Reprendre l\'activation') }}</Button>
+        <Form v-else v-bind="enable.form()" @success="isSetupOpen = true" #default="{ processing }">
+            <Button type="submit" :disabled="processing">{{ $t('Activer') }}</Button>
+        </Form>
+        <TwoFactorSetupModal v-model:is-open="isSetupOpen" :requires-confirmation="requiresConfirmation" :two-factor-enabled="twoFactorEnabled" />
+    </section>
 </template>

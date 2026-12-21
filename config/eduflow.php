@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Propose les comptes de démonstration sur la page de connexion. À laisser éteint en production.
+    'demo' => (bool) env('EDUFLOW_DEMO', false),
+
     // Fuseau utilisé dans les documents PDF ; les écrans suivent celui du navigateur.
     'timezone' => env('EDUFLOW_TIMEZONE', 'Africa/Casablanca'),
 

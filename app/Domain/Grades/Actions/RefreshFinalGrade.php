@@ -26,15 +26,17 @@ final class RefreshFinalGrade
     public function __invoke(Course $course, User $user): ?Grade
     {
         $value = $this->calculator->compute($course, $user);
-
-        if ($value === null) {
-            return null;
-        }
-
         $grade = Grade::firstOrNew(['user_id' => $user->id, 'course_id' => $course->id, 'evaluation_id' => null]);
 
         if ($grade->exists && $grade->isPublished()) {
             return $grade;
+        }
+
+        if ($value === null) {
+            // Une composante a été ajoutée depuis : la moyenne provisoire n'a plus de sens.
+            $grade->exists && $grade->delete();
+
+            return null;
         }
 
         $isAutomatic = $course->assessment_mode === AssessmentMode::Automatic;

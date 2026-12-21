@@ -1,17 +1,20 @@
+export type Role = 'learner' | 'trainer' | 'manager' | 'proctor' | 'admin';
+
 export type User = {
     id: number;
     name: string;
     email: string;
+    locale: string;
     avatar?: string;
-    email_verified_at: string | null;
-    two_factor_enabled?: boolean;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown;
+    two_factor_enabled: boolean;
+    roles: Role[];
+    role_label: string;
+    home: string;
+    institution: { id: number; name: string; city: string | null } | null;
 };
 
 export type Auth = {
-    user: User;
+    user: User | null;
 };
 
 export type TwoFactorConfigContent = {

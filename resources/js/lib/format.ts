@@ -1,0 +1,120 @@
+import { t } from '@/lib/i18n';
+
+// Chiffres arabes occidentaux partout, comme l'usage marocain.
+const TAGS: Record<string, string> = {
+    fr: 'fr-FR',
+    ar: 'ar-MA-u-nu-latn',
+    en: 'en-GB',
+};
+
+const tag = () => TAGS[document.documentElement.lang] ?? 'fr-FR';
+
+export function formatDate(
+    iso: string | null | undefined,
+    style: 'short' | 'long' | 'full' = 'long',
+): string {
+    if (!iso) {
+        return '';
+    }
+
+    const options: Intl.DateTimeFormatOptions =
+        style === 'short'
+            ? { day: 'numeric', month: 'short' }
+            : style === 'long'
+              ? { day: 'numeric', month: 'long', year: 'numeric' }
+              : { weekday: 'long', day: 'numeric', month: 'long' };
+
+    return new Intl.DateTimeFormat(tag(), options).format(new Date(iso));
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+    return iso
+        ? new Intl.DateTimeFormat(tag(), {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+          }).format(new Date(iso))
+        : '';
+}
+
+export function formatTime(iso: string, withSeconds = false): string {
+    return new Intl.DateTimeFormat(tag(), {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: withSeconds ? '2-digit' : undefined,
+    }).format(new Date(iso));
+}
+
+export function formatRelative(iso: string | null | undefined): string {
+    if (!iso) {
+        return t('jamais');
+    }
+
+    const seconds = (new Date(iso).getTime() - Date.now()) / 1000;
+    const units: [Intl.RelativeTimeFormatUnit, number][] = [
+        ['day', 86400],
+        ['hour', 3600],
+        ['minute', 60],
+    ];
+    const formatter = new Intl.RelativeTimeFormat(tag(), { numeric: 'auto' });
+
+    for (const [unit, size] of units) {
+        if (Math.abs(seconds) >= size) {
+            return formatter.format(Math.round(seconds / size), unit);
+        }
+    }
+
+    return formatter.format(0, 'minute');
+}
+
+export function formatMoney(cents: number): string {
+    return new Intl.NumberFormat(tag(), {
+        style: 'currency',
+        currency: 'MAD',
+        minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    }).format(cents / 100);
+}
+
+export function formatNumber(value: number, digits = 0): string {
+    return new Intl.NumberFormat(tag(), {
+        maximumFractionDigits: digits,
+    }).format(value);
+}
+
+/** Une note sur 20 : 12, 12,5 ou 12,25. */
+export function formatScore(value: number | null | undefined): string {
+    return value === null || value === undefined ? '–' : formatNumber(value, 2);
+}
+
+/** Durée en h:mm:ss ou mm:ss, pour les minuteries et les vidéos. */
+export function formatClock(totalSeconds: number): string {
+    const seconds = Math.max(0, Math.floor(totalSeconds));
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = String(seconds % 60).padStart(2, '0');
+
+    return h > 0
+        ? `${h}:${String(m).padStart(2, '0')}:${s}`
+        : `${String(m).padStart(2, '0')}:${s}`;
+}
+
+export function formatDuration(minutes: number): string {
+    if (minutes < 60) {
+        return t(':count min', { count: minutes });
+    }
+
+    const rest = minutes % 60;
+
+    return rest === 0
+        ? t(':count h', { count: minutes / 60 })
+        : `${Math.floor(minutes / 60)} h ${String(rest).padStart(2, '0')}`;
+}
+
+export function formatBytes(bytes: number): string {
+    const mb = bytes / 1024 / 1024;
+
+    return mb >= 1
+        ? `${formatNumber(mb, 1)} Mo`
+        : `${formatNumber(bytes / 1024)} Ko`;
+}

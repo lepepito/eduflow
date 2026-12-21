@@ -47,3 +47,12 @@ it('laisse les réponses ouvertes à un correcteur, sauf si elles sont vides', f
         ->and($ratio(QuestionType::Open, null, ['text' => '   ']))->toBe(0.0)
         ->and($ratio(QuestionType::Code, null, null))->toBe(0.0);
 });
+
+it('ne plante pas sur une réponse forgée', function (QuestionType $type, array $solution, array $answer) use ($ratio) {
+    expect($ratio($type, $solution, $answer))->toBe(0.0);
+})->with([
+    [QuestionType::Cloze, ['blanks' => ['1' => ['SELECT']]], ['blanks' => ['1' => ['tableau']]]],
+    [QuestionType::Multiple, ['choices' => ['a']], ['choices' => [['a'], 'b']]],
+    [QuestionType::Single, ['choice' => 'a'], ['choice' => ['a']]],
+    [QuestionType::Matching, ['pairs' => ['l1' => 'r1']], ['pairs' => 'texte']],
+]);

@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Controllers\Shared;
+
+use App\Domain\Content\Models\Media;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class MediaController extends Controller
+{
+    /**
+     * Sert un fichier par une URL signée à durée limitée, réservée à l'utilisateur qui l'a reçue.
+     * La réponse accepte les requêtes partielles : le lecteur vidéo démarre et se déplace sans tout charger.
+     */
+    public function show(Request $request, Media $media): BinaryFileResponse
+    {
+        abort_unless($request->user()->id === (int) $request->query('user'), 403);
+
+        return response()->file(Storage::disk($media->disk)->path($media->path), [
+            'Content-Type' => $media->mime,
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+}

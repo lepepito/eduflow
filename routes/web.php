@@ -1,14 +1,66 @@
 <?php
 
+use App\Http\Controllers\Public\CatalogController;
+use App\Http\Controllers\Public\CheckoutController;
+use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\VerifyController;
+use App\Http\Controllers\Shared\ForumController;
+use App\Http\Controllers\Shared\LocaleController;
+use App\Http\Controllers\Shared\MediaController;
+use App\Http\Controllers\Shared\NotificationController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
-Route::get('verify/{token}', fn () => 'todo')->name('certificates.verify');
-Route::get('learn', fn () => 'todo')->name('learn.dashboard');
-Route::get('learn/grades', fn () => 'todo')->name('learn.grades');
-Route::get('learn/certificates', fn () => 'todo')->name('learn.certificates');
-Route::get('learn/courses/{course}', fn () => 'todo')->name('learn.courses.show');
-Route::get('checkout/{order}/simulated', fn () => 'todo')->name('checkout.simulated');
-Route::get('dashboard', fn () => 'todo')->name('dashboard');
+/*
+| Pages publiques
+*/
+Route::get('/', HomeController::class)->name('home');
+Route::get('catalog', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('catalog/{course}', [CatalogController::class, 'show'])->name('catalog.show');
+Route::put('locale', LocaleController::class)->name('locale.update');
+
+// Vérification d'un certificat, limitée en débit contre l'énumération (§8).
+Route::middleware('throttle:verify')->group(function () {
+    Route::get('verify', [VerifyController::class, 'index'])->name('certificates.lookup');
+    Route::post('verify', [VerifyController::class, 'file'])->name('certificates.file');
+    Route::get('verify/{token}', [VerifyController::class, 'show'])->name('certificates.verify');
+});
+
+Route::post('webhooks/payments', [CheckoutController::class, 'webhook'])->name('webhooks.payments');
+
+/*
+| Pages communes à tous les utilisateurs connectés
+*/
+Route::middleware('auth')->group(function () {
+    Route::get('dashboard', fn (Request $request) => redirect()->route($request->user()->mainRole()->home()))->name('dashboard');
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    Route::get('media/{media}', [MediaController::class, 'show'])->middleware('signed')->name('media.show');
+
+    Route::prefix('checkout')->name('checkout.')->controller(CheckoutController::class)->group(function () {
+        Route::get('courses/{course}', 'course')->name('course');
+        Route::get('offers/{offer}', 'offer')->name('offer');
+        Route::post('/', 'place')->name('place');
+        Route::get('orders/{order}/pay', 'simulated')->name('simulated');
+        Route::post('orders/{order}/pay', 'simulate')->name('simulate');
+    });
+
+    Route::prefix('courses/{course}/forum')->name('forum.')->controller(ForumController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{thread}', 'show')->name('show');
+        Route::post('{thread}/posts', 'reply')->name('reply');
+        Route::put('{thread}', 'moderate')->name('moderate');
+        Route::post('{thread}/posts/{post}/vote', 'vote')->name('vote');
+        Route::post('{thread}/posts/{post}/solution', 'solution')->name('solution');
+        Route::post('{thread}/posts/{post}/hide', 'hide')->name('hide');
+    });
+});
 
 require __DIR__.'/settings.php';
+require __DIR__.'/learn.php';
+require __DIR__.'/exam.php';
+require __DIR__.'/teach.php';
+require __DIR__.'/manage.php';

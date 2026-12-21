@@ -1,14 +1,50 @@
 <script setup lang="ts">
-import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
-import type { BreadcrumbItem } from '@/types';
+import { router } from '@inertiajs/vue3';
+import { Menu } from '@lucide/vue';
+import { onUnmounted, ref } from 'vue';
+import AppSidebar from '@/components/AppSidebar.vue';
+import LocaleMenu from '@/components/LocaleMenu.vue';
+import NotificationBell from '@/components/NotificationBell.vue';
+import ThemeToggle from '@/components/ThemeToggle.vue';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Toaster } from '@/components/ui/sonner';
+import { useLocale } from '@/lib/i18n';
 
-const { breadcrumbs = [] } = defineProps<{
-    breadcrumbs?: BreadcrumbItem[];
-}>();
+const { isRtl } = useLocale();
+const isMenuOpen = ref(false);
+onUnmounted(router.on('navigate', () => (isMenuOpen.value = false)));
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbs">
-        <slot />
-    </AppLayout>
+    <div class="min-h-svh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+        <a href="#contenu" class="bg-paper sr-only z-50 rounded px-4 py-2 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{{ $t('Aller au contenu') }}</a>
+
+        <aside class="border-margin sticky top-0 hidden h-svh border-e-2 lg:block">
+            <AppSidebar />
+        </aside>
+
+        <div class="flex min-w-0 flex-col">
+            <header class="flex h-14 items-center gap-1 px-3 sm:px-8">
+                <Sheet v-model:open="isMenuOpen">
+                    <SheetTrigger as-child>
+                        <Button variant="ghost" size="icon" class="lg:hidden" :aria-label="$t('Ouvrir le menu')"><Menu class="size-5" /></Button>
+                    </SheetTrigger>
+                    <SheetContent :side="isRtl ? 'right' : 'left'" class="border-margin w-72 border-e-2 p-0 [&>button]:hidden" :aria-describedby="undefined">
+                        <SheetTitle class="sr-only">{{ $t('Menu') }}</SheetTitle>
+                        <AppSidebar />
+                    </SheetContent>
+                </Sheet>
+                <div class="ms-auto flex items-center gap-0.5">
+                    <LocaleMenu />
+                    <ThemeToggle />
+                    <NotificationBell />
+                </div>
+            </header>
+            <main id="contenu" class="mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-20 sm:px-8" tabindex="-1">
+                <slot />
+            </main>
+        </div>
+        <Toaster position="bottom-right" />
+    </div>
 </template>

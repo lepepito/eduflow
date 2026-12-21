@@ -1,16 +1,22 @@
 import type { Directive } from 'vue';
+import type { t, tn } from '@/lib/i18n';
 import type { Auth } from '@/types/auth';
 
-// Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
     interface ImportMetaEnv {
         readonly VITE_APP_NAME: string;
+        readonly VITE_REVERB_APP_KEY: string;
+        readonly VITE_REVERB_PORT: string;
+        readonly VITE_REVERB_SCHEME: string;
         [key: string]: string | boolean | undefined;
     }
 
     interface ImportMeta {
         readonly env: ImportMetaEnv;
-        readonly glob: <T>(pattern: string) => Record<string, () => Promise<T>>;
+        readonly glob: <T>(
+            pattern: string,
+            options?: { import?: string },
+        ) => Record<string, () => Promise<T>>;
     }
 }
 
@@ -18,7 +24,9 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            locale: string;
             auth: Auth;
+            unread: number;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };
@@ -34,5 +42,7 @@ declare module 'vue' {
         $inertia: typeof Router;
         $page: Page;
         $headManager: ReturnType<typeof createHeadManager>;
+        $t: typeof t;
+        $tn: typeof tn;
     }
 }

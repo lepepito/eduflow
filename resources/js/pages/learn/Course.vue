@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import { MessagesSquare } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import CourseCover from '@/components/CourseCover.vue';
+import CourseOutlineNav from '@/components/learn/CourseOutlineNav.vue';
+import EvaluationRow from '@/components/learn/EvaluationRow.vue';
+import SectionTitle from '@/components/SectionTitle.vue';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
+import { formatDate, formatScore } from '@/lib/format';
+import forum from '@/routes/forum';
+import learn from '@/routes/learn';
+import type { CourseCard, LearnerEvaluation, OutlineModule } from '@/types';
+
+const props = defineProps<{
+    course: CourseCard;
+    enrollment: { percent: number; group: string | null; trainer: string | null; ends_at: string | null };
+    modules: OutlineModule[];
+    next: { key: string; title: string } | null;
+    evaluations: LearnerEvaluation[];
+    grading: { label: string; weight: number }[];
+    pass_mark: number;
+}>();
+const totalWeight = computed(() => props.grading.reduce((sum, component) => sum + Number(component.weight), 0));
+const isLeaving = ref(false);
+</script>
+
+<template>
+    <Head :title="course.title" />
+    <header class="mb-10 grid items-center gap-x-8 gap-y-5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+        <CourseCover :title="course.title" :code="course.code" :cover="course.cover" class="max-w-34" />
+        <div>
+            <h1 class="text-3xl leading-tight font-bold tracking-tight">{{ course.title }}</h1>
+            <p class="text-ink-soft mt-1">
+                {{ enrollment.trainer ?? course.owner }}<template v-if="enrollment.group">, {{ enrollment.group }}</template>
+                <template v-if="enrollment.ends_at">. {{ $t('Accès jusqu\'au :date', { date: formatDate(enrollment.ends_at) }) }}</template>
+            </p>
+            <div class="mt-4 flex max-w-md items-center gap-3">
+                <Progress :value="enrollment.percent" :tone="enrollment.percent === 100 ? 'green' : 'blue'" />
+                <span class="text-ink-soft tabular shrink-0 text-sm">{{ enrollment.percent }} %</span>
+            </div>
+            <div class="mt-5 flex flex-wrap gap-2">
+                <Button v-if="next" as-child>
+                    <Link :href="learn.lessons.show({ course: course.slug, key: next.key })">{{ $t('Continuer : :lesson', { lesson: next.title }) }}</Link>
+                </Button>
+                <Button variant="outline" as-child><Link :href="forum.index(course.slug)"><MessagesSquare />{{ $t('Forum') }}</Link></Button>
+            </div>
+        </div>
+    </header>
+
+    <div class="grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section>
+            <SectionTitle :title="$t('Leçons')" />
+            <div class="border-rule-strong border-t"><CourseOutlineNav :slug="course.slug" :modules="modules" /></div>
+        </section>
+        <div class="space-y-12">
+            <section v-if="evaluations.length">
+                <SectionTitle :title="$t('Évaluations')" />
+                <ul class="border-rule-strong border-t"><EvaluationRow v-for="evaluation in evaluations" :key="evaluation.id" :evaluation="evaluation" /></ul>
+            </section>
+            <section v-if="grading.length">
+                <SectionTitle :title="$t('Note finale')" />
+                <dl class="border-rule-strong border-t">
+                    <div v-for="component in grading" :key="component.label" class="flex justify-between gap-4 border-b py-2.5">
+                        <dt>{{ component.label }}</dt>
+                        <dd class="tabular font-medium">{{ Math.round((Number(component.weight) / totalWeight) * 100) }} %</dd>
+                    </div>
+                </dl>
+                <p class="text-ink-soft mt-3 text-sm">{{ $t('Certificat délivré à partir de :mark/20, une fois toutes les leçons terminées.', { mark: formatScore(pass_mark) }) }}</p>
+            </section>
+            <Dialog v-model:open="isLeaving">
+                <DialogTrigger class="text-ink-soft hover:text-pen-red text-sm underline underline-offset-4">{{ $t('Me désinscrire de ce cours') }}</DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{{ $t('Quitter « :course » ?', { course: course.title }) }}</DialogTitle>
+                        <DialogDescription>{{ $t('Votre place sera proposée à la première personne en attente. Votre progression est gardée si vous revenez.') }}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="ghost" @click="isLeaving = false">{{ $t('Rester') }}</Button>
+                        <Button variant="destructive" @click="router.delete(learn.enrollments.destroy.url(course.slug))">{{ $t('Me désinscrire') }}</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    </div>
+</template>

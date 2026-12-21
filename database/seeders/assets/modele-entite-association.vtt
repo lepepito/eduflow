@@ -1,0 +1,37 @@
+WEBVTT
+
+00:00.000 --> 00:06.500
+Construisons le modèle entité-association de la bibliothèque de l'école.
+
+00:07.000 --> 00:13.500
+On commence par écouter le métier : « Un adhérent emprunte des exemplaires. Chaque exemplaire correspond à un ouvrage. »
+
+00:13.500 --> 00:21.000
+Les noms surlignés deviennent des entités : adhérent, exemplaire, ouvrage.
+
+00:21.500 --> 00:30.000
+Chaque entité devient une boîte, avec ses attributs. L'identifiant est souligné.
+
+00:30.000 --> 00:39.000
+Un exemplaire a une cote et un état. Un ouvrage a un ISBN, un titre et un auteur.
+
+00:39.500 --> 00:46.000
+Les verbes deviennent des associations : un adhérent « emprunte » un exemplaire.
+
+00:46.000 --> 00:56.000
+Et un exemplaire « correspond à » un ouvrage.
+
+00:56.500 --> 01:03.000
+Les cardinalités : un adhérent peut n'avoir rien emprunté, un exemplaire a pu servir plusieurs fois.
+
+01:03.000 --> 01:11.000
+Un exemplaire vient d'un seul ouvrage, et un ouvrage a au moins un exemplaire.
+
+01:11.500 --> 01:16.500
+Où ranger la date d'emprunt ? Ni dans l'adhérent, ni dans l'exemplaire.
+
+01:16.500 --> 01:24.000
+Elle appartient à l'emprunt : c'est un attribut de l'association.
+
+01:24.500 --> 01:36.000
+À retenir : un nom répété donne une entité, un verbe qui relie donne une association, une donnée du lien devient un attribut de l'association.

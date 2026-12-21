@@ -1,18 +1,27 @@
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import PublicLayout from '@/layouts/PublicLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { i18n, loadLocale } from '@/lib/i18n';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'EduFlow';
+
+// Les traductions sont chargées avant le premier affichage, pour ne pas voir passer le français.
+await loadLocale(document.documentElement.lang);
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'Welcome':
+            // L'examen et la page de paiement occupent tout l'écran.
+            case name.startsWith('exam/'):
+            case name === 'checkout/Simulated':
                 return null;
+            case name.startsWith('public/'):
+                return PublicLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
@@ -22,6 +31,7 @@ void createInertiaApp({
         }
     },
     withApp: (app) => {
+        app.use(i18n);
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {
                 if (shouldFocus.value !== false) {
@@ -31,8 +41,19 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#4B5563',
+        color: '#e0405a',
     },
+});
+
+// La langue peut changer d'une page à l'autre (menu, connexion) : le document suit.
+router.on('success', (event) => {
+    const locale = event.detail.page.props.locale as string;
+
+    if (locale && locale !== document.documentElement.lang) {
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+        void loadLocale(locale);
+    }
 });
 
 // This will set light / dark mode on page load...

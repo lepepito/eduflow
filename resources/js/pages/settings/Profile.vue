@@ -1,83 +1,35 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Download } from '@lucide/vue';
 import { computed } from 'vue';
-import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/DeleteUser.vue';
-import Heading from '@/components/Heading.vue';
-import InputError from '@/components/InputError.vue';
+import Field from '@/components/Field.vue';
+import SectionTitle from '@/components/SectionTitle.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
-
-defineOptions({
-    layout: {
-        breadcrumbs: [
-            {
-                title: 'Profile settings',
-                href: edit(),
-            },
-        ],
-    },
-});
+import { exportMethod, update } from '@/routes/profile';
 
 const page = usePage();
-const user = computed(() => page.props.auth.user);
+const user = computed(() => page.props.auth.user!);
+const form = useForm({ name: user.value.name, email: user.value.email });
 </script>
 
 <template>
-    <Head title="Profile settings" />
-
-    <h1 class="sr-only">Profile settings</h1>
-
-    <div class="flex flex-col space-y-6">
-        <Heading
-            variant="small"
-            title="Profile"
-            description="Update your name and email address"
-        />
-
-        <Form
-            v-bind="ProfileController.update.form()"
-            class="space-y-6"
-            v-slot="{ errors, processing }"
-        >
-            <div class="grid gap-2">
-                <Label for="name">Name</Label>
-                <Input
-                    id="name"
-                    class="mt-1 block w-full"
-                    name="name"
-                    :default-value="user.name"
-                    required
-                    autocomplete="name"
-                    placeholder="Full name"
-                />
-                <InputError class="mt-2" :message="errors.name" />
-            </div>
-
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
-                <Input
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    name="email"
-                    :default-value="user.email"
-                    required
-                    autocomplete="username"
-                    placeholder="Email address"
-                />
-                <InputError class="mt-2" :message="errors.email" />
-            </div>
-
-            <div class="flex items-center gap-4">
-                <Button :disabled="processing" data-test="update-profile-button"
-                    >Save</Button
-                >
-            </div>
-        </Form>
-    </div>
-
+    <Head :title="$t('Profil')" />
+    <section>
+        <form class="grid gap-5" @submit.prevent="form.submit(update())">
+            <Field :label="$t('Prénom et nom')" for="name" :hint="$t('Tel qu\'il apparaîtra sur vos certificats.')" :error="form.errors.name">
+                <Input id="name" v-model="form.name" name="name" required autocomplete="name" />
+            </Field>
+            <Field :label="$t('Adresse e-mail')" for="email" :error="form.errors.email">
+                <Input id="email" v-model="form.email" type="email" name="email" required autocomplete="username" dir="ltr" />
+            </Field>
+            <Button class="justify-self-start" :disabled="form.processing || !form.isDirty" data-test="update-profile-button">{{ $t('Enregistrer') }}</Button>
+        </form>
+    </section>
+    <section>
+        <SectionTitle :title="$t('Mes données')" :description="$t('Un fichier JSON avec votre profil, vos inscriptions, vos notes et vos messages.')" />
+        <Button variant="outline" as-child><a :href="exportMethod.url()"><Download />{{ $t('Télécharger mes données') }}</a></Button>
+    </section>
     <DeleteUser />
 </template>

@@ -1,114 +1,45 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
-import InputError from '@/components/InputError.vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import Field from '@/components/Field.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
-import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
-defineProps<{
-    passwordRules: string;
-}>();
+defineOptions({ layout: { title: 'Créer un compte', description: 'Un compte apprenant, pour suivre des cours et passer des examens.' } });
+const props = defineProps<{ passwordRules: string; institutions: { id: number; name: string; city: string }[] }>();
 
-defineOptions({
-    layout: {
-        title: 'Create an account',
-        description: 'Enter your details below to create your account',
-    },
-});
+const form = useForm({ name: '', email: '', institution_id: props.institutions[0]?.id ?? null, password: '', password_confirmation: '' });
+const submit = () => form.submit(store(), { onError: () => form.reset('password', 'password_confirmation') });
 </script>
 
 <template>
-    <Head title="Register" />
-
-    <Form
-        v-bind="store.form()"
-        :reset-on-success="['password', 'password_confirmation']"
-        v-slot="{ errors, processing }"
-        class="flex flex-col gap-6"
-    >
-        <div class="grid gap-6">
-            <div class="grid gap-2">
-                <Label for="name">Name</Label>
-                <Input
-                    id="name"
-                    type="text"
-                    required
-                    v-focus
-                    :tabindex="1"
-                    autocomplete="name"
-                    name="name"
-                    placeholder="Full name"
-                />
-                <InputError :message="errors.name" />
-            </div>
-
-            <div class="grid gap-2">
-                <Label for="email">Email address</Label>
-                <Input
-                    id="email"
-                    type="email"
-                    required
-                    :tabindex="2"
-                    autocomplete="email"
-                    name="email"
-                    placeholder="email@example.com"
-                />
-                <InputError :message="errors.email" />
-            </div>
-
-            <div class="grid gap-2">
-                <Label for="password">Password</Label>
-                <PasswordInput
-                    id="password"
-                    required
-                    :tabindex="3"
-                    autocomplete="new-password"
-                    name="password"
-                    placeholder="Password"
-                    :passwordrules="passwordRules"
-                />
-                <InputError :message="errors.password" />
-            </div>
-
-            <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
-                <PasswordInput
-                    id="password_confirmation"
-                    required
-                    :tabindex="4"
-                    autocomplete="new-password"
-                    name="password_confirmation"
-                    placeholder="Confirm password"
-                    :passwordrules="passwordRules"
-                />
-                <InputError :message="errors.password_confirmation" />
-            </div>
-
-            <Button
-                type="submit"
-                class="mt-2 w-full"
-                tabindex="5"
-                :disabled="processing"
-                data-test="register-user-button"
-            >
-                <Spinner v-if="processing" />
-                Create account
-            </Button>
-        </div>
-
-        <div class="text-center text-sm text-muted-foreground">
-            Already have an account?
-            <TextLink
-                :href="login()"
-                class="underline underline-offset-4"
-                :tabindex="6"
-                >Log in</TextLink
-            >
-        </div>
-    </Form>
+    <Head :title="$t('Créer un compte')" />
+    <form class="grid gap-5" @submit.prevent="submit">
+        <Field :label="$t('Prénom et nom')" for="name" :hint="$t('Tel qu\'il apparaîtra sur vos certificats.')" :error="form.errors.name">
+            <Input id="name" v-model="form.name" v-focus name="name" required autocomplete="name" />
+        </Field>
+        <Field :label="$t('Adresse e-mail')" for="email" :error="form.errors.email">
+            <Input id="email" v-model="form.email" type="email" name="email" required autocomplete="email" dir="ltr" />
+        </Field>
+        <Field :label="$t('Établissement')" for="institution" :error="form.errors.institution_id">
+            <NativeSelect id="institution" v-model="form.institution_id" name="institution_id" required>
+                <option v-for="institution in institutions" :key="institution.id" :value="institution.id">{{ institution.name }}, {{ institution.city }}</option>
+            </NativeSelect>
+        </Field>
+        <Field :label="$t('Mot de passe')" for="password" :error="form.errors.password">
+            <PasswordInput id="password" v-model="form.password" name="password" required autocomplete="new-password" :passwordrules="passwordRules" />
+        </Field>
+        <Field :label="$t('Mot de passe, une seconde fois')" for="password_confirmation" :error="form.errors.password_confirmation">
+            <PasswordInput id="password_confirmation" v-model="form.password_confirmation" name="password_confirmation" required autocomplete="new-password" :passwordrules="passwordRules" />
+        </Field>
+        <Button type="submit" size="lg" :disabled="form.processing" data-test="register-user-button"><Spinner v-if="form.processing" />{{ $t('Créer mon compte') }}</Button>
+    </form>
+    <p class="text-ink-soft mt-6 text-sm">
+        {{ $t('Déjà un compte ?') }}
+        <Link :href="login()" class="text-pen-blue underline underline-offset-4">{{ $t('Se connecter') }}</Link>
+    </p>
 </template>

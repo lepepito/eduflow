@@ -23,4 +23,15 @@ class MediaController extends Controller
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }
+
+    /** Image d'une leçon : adresse stable, lisible par tout membre de l'établissement. */
+    public function image(Media $media): BinaryFileResponse
+    {
+        abort_unless($media->kind === 'image', 404);
+
+        return response()->file(Storage::disk($media->disk)->path($media->path), [
+            'Content-Type' => $media->mime,
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
 }

@@ -12,7 +12,7 @@ final class SimilarityDetector
 {
     private const MIN_SHARED_ERRORS = 3;
 
-    private const MIN_WORDS = 60;
+    private const MIN_WORDS = 80;
 
     private const NGRAM = 5;
 

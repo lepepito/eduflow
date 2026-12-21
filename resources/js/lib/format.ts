@@ -118,3 +118,16 @@ export function formatBytes(bytes: number): string {
         ? `${formatNumber(mb, 1)} Mo`
         : `${formatNumber(bytes / 1024)} Ko`;
 }
+
+/** Date du serveur vers un champ datetime-local, à l'heure du poste. */
+export function toLocalInput(iso: string | null | undefined): string {
+    if (!iso) {
+        return '';
+    }
+
+    const date = new Date(iso);
+
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+}

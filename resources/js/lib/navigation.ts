@@ -6,11 +6,25 @@ import {
     CalendarClock,
     ClipboardCheck,
     CreditCard,
+    DoorOpen,
+    Gavel,
     House,
+    Layers,
+    LayoutDashboard,
     Library,
+    LibraryBig,
+    Megaphone,
+    MessageCircleWarning,
+    PenLine,
+    ScrollText,
+    Users,
 } from '@lucide/vue';
+import admin from '@/routes/admin';
 import { index as catalog } from '@/routes/catalog';
 import learn from '@/routes/learn';
+import manage from '@/routes/manage';
+import proctor from '@/routes/proctor';
+import teach from '@/routes/teach';
 import type { Role } from '@/types';
 
 export type NavEntry = {
@@ -39,10 +53,45 @@ export function navigationFor(roles: Role[], pending: Record<string, number> = {
                 { title: 'Catalogue', href: catalog(), icon: Library },
             ],
         },
-        trainer: { role: 'trainer', label: 'Mon enseignement', items: [] },
-        manager: { role: 'manager', label: 'Responsable pédagogique', items: [] },
-        proctor: { role: 'proctor', label: 'Surveillance', items: [] },
-        admin: { role: 'admin', label: 'Administration', items: [] },
+        trainer: {
+            role: 'trainer',
+            label: 'Mon enseignement',
+            items: [
+                { title: 'Tableau de bord', href: teach.dashboard(), icon: LayoutDashboard, isHome: true },
+                { title: 'Mes cours', href: teach.courses.index(), icon: BookOpen },
+                { title: 'Banques de questions', href: teach.banks.index(), icon: LibraryBig },
+                { title: 'Corrections', href: teach.grading.index(), icon: PenLine, count: pending.grading },
+            ],
+        },
+        manager: {
+            role: 'manager',
+            label: 'Pilotage',
+            items: [
+                { title: 'Tableau de bord', href: manage.dashboard(), icon: LayoutDashboard, isHome: true },
+                { title: 'Cursus', href: manage.programs.index(), icon: Layers },
+                { title: 'Examens', href: manage.exams.index(), icon: CalendarClock },
+                { title: 'Jury', href: manage.jury.index(), icon: Gavel },
+                { title: 'Recours', href: manage.appeals.index(), icon: MessageCircleWarning, count: pending.appeals },
+                { title: 'Certificats', href: manage.certificates.index(), icon: Award },
+                { title: 'Annonces', href: manage.announcements.index(), icon: Megaphone },
+                { title: 'Journal', href: manage.activity(), icon: ScrollText },
+            ],
+        },
+        proctor: {
+            role: 'proctor',
+            label: 'Surveillance',
+            items: [{ title: 'Salles d\'examen', href: proctor.dashboard(), icon: DoorOpen }],
+        },
+        admin: {
+            role: 'admin',
+            label: 'Administration',
+            items: [
+                { title: 'Tableau de bord', href: admin.dashboard(), icon: LayoutDashboard, isHome: true },
+                { title: 'Comptes', href: admin.users.index(), icon: Users },
+                { title: 'Ventes', href: admin.commerce.index(), icon: CreditCard },
+                { title: 'Journal', href: admin.activity(), icon: ScrollText },
+            ],
+        },
     };
 
     return (Object.keys(sections) as Role[]).filter((role) => roles.includes(role)).map((role) => sections[role]);

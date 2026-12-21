@@ -27,7 +27,7 @@ declare module '@inertiajs/core' {
             locale: string;
             auth: Auth;
             unread: number;
-            sidebarOpen: boolean;
+            pending: Record<string, number>;
             [key: string]: unknown;
         };
     }

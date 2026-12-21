@@ -147,3 +147,69 @@ export type GradedQuestion = Question & {
     score: number | null;
     comments: string[];
 };
+
+export type GradingItem = {
+    id: number;
+    title: string;
+    double_marking: boolean;
+    course: { title: string; cover: string };
+    first: number;
+    second: number;
+    arbitration: number;
+    total: number;
+};
+
+export type EvaluationStats = {
+    count: number;
+    submitted: number;
+    mean: number;
+    median: number;
+    deviation: number;
+    pass_rate: number;
+    distribution: number[];
+    items: {
+        question_id: number;
+        count: number;
+        difficulty: number;
+        discrimination: number | null;
+        theme: string | null;
+        statement: string | null;
+        type: string | null;
+    }[];
+    analyzed_at: string;
+};
+
+export type SimilarityFlag = {
+    id: number;
+    method: string;
+    score: number;
+    details: { shared?: number } | null;
+    status: string;
+    copies: [string, string];
+};
+
+export type RoomSummary = {
+    id: number;
+    name: string;
+    capacity: number;
+    evaluation: {
+        title: string;
+        opens_at: string | null;
+        closes_at: string | null;
+        duration_min: number | null;
+    };
+    course: { title: string; cover: string };
+    window: 'upcoming' | 'open' | 'closed';
+    started: number;
+    open: number;
+    incidents: number;
+};
+
+export type Paginated<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};

@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('media/{media}', [MediaController::class, 'show'])->middleware('signed')->name('media.show');
+    Route::get('images/{media}', [MediaController::class, 'image'])->name('media.image');
 
     Route::prefix('checkout')->name('checkout.')->controller(CheckoutController::class)->group(function () {
         Route::get('courses/{course}', 'course')->name('course');

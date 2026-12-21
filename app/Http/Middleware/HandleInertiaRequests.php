@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Assessment\Services\GradingQueue;
+use App\Domain\Grades\Enums\AppealStatus;
+use App\Domain\Grades\Models\Appeal;
 use App\Domain\Identity\Enums\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -20,8 +23,18 @@ class HandleInertiaRequests extends Middleware
             'locale' => app()->getLocale(),
             'auth' => ['user' => fn () => $this->user($request->user())],
             'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Pastilles du menu : ce qui attend cette personne.
+            'pending' => fn () => $this->pending($request->user()),
         ];
+    }
+
+    /** @return array<string, int> */
+    private function pending(?User $user): array
+    {
+        return array_filter([
+            'grading' => $user?->hasRole(Role::Trainer) ? app(GradingQueue::class)->pendingCount($user) : 0,
+            'appeals' => $user?->hasRole(Role::Manager) ? Appeal::where('status', AppealStatus::Open)->whereHas('grade')->count() : 0,
+        ]);
     }
 
     /** @return array<string, mixed>|null */
@@ -43,7 +56,6 @@ class HandleInertiaRequests extends Middleware
             'role_label' => $user->mainRole()->label(),
             'home' => route($user->mainRole()->home()),
             'institution' => $user->institution?->only('id', 'name', 'city'),
-            'can_teach' => $user->hasRole(Role::Trainer),
         ];
     }
 }

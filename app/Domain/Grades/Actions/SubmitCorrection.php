@@ -55,7 +55,7 @@ final class SubmitCorrection
     /** Passage que ce correcteur peut faire, ou null s'il n'a rien à noter sur cette réponse. */
     public function availableRound(AttemptQuestion $item, User $grader): ?CorrectionRound
     {
-        $corrections = $item->corrections()->get();
+        $corrections = $item->corrections;
         $own = $corrections->firstWhere('grader_id', $grader->id);
 
         if ($item->needs_arbitration) {

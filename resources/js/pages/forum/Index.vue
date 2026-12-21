@@ -22,7 +22,7 @@ const props = defineProps<{
 const page = usePage();
 const back = computed(() => ({
     label: props.course.title,
-    href: props.isLearner ? learn.courses.show(props.course.slug) : page.props.auth.user!.roles.includes('trainer') ? teach.courses.show(props.course.slug) : page.props.auth.user!.home,
+    href: props.isLearner ? learn.courses.show(props.course.slug) : page.props.auth.user!.roles.includes('trainer') ? teach.content.show(props.course.slug) : page.props.auth.user!.home,
 }));
 const isWriting = ref(false);
 const form = useForm({ title: '', body: '' });

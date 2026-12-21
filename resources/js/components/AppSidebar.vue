@@ -10,7 +10,7 @@ import { toUrl } from '@/lib/utils';
 /** La marge du cahier : réglée, bordée de rouge. La page en cours est surlignée. */
 const page = usePage();
 const user = computed(() => page.props.auth.user!);
-const sections = computed(() => navigationFor(user.value.roles, page.props.pending as Record<string, number> | undefined));
+const sections = computed(() => navigationFor(user.value.roles, page.props.pending));
 const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
 // La page d'accueil d'un espace est le préfixe de toutes les autres : elle n'est active que sur elle-même.

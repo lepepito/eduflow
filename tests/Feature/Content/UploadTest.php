@@ -54,3 +54,14 @@ it('ne sert une vidéo qu\'à la personne qui a reçu le lien', function () {
     $this->get(strtok($url, '?'))->assertForbidden();
     $this->actingAs(Course::factory()->create()->owner)->get($url)->assertStatus(404);
 });
+
+it('envoie une longue vidéo par tranches, pour ne pas bloquer le serveur', function () {
+    $size = 5 * 1024 * 1024;
+    Storage::disk('local')->put('media/2', str_repeat('v', $size));
+    $media = Media::create(['institution_id' => $this->trainer->institution_id, 'owner_id' => $this->trainer->id, 'kind' => 'video', 'title' => 'v', 'path' => 'media/2', 'mime' => 'video/mp4', 'size' => $size]);
+    $url = $media->signedUrl($this->trainer);
+
+    $this->get($url, ['Range' => 'bytes=0-'])->assertStatus(206)->assertHeader('Content-Range', 'bytes 0-2097151/'.$size);
+    $this->get($url, ['Range' => 'bytes=5000000-'])->assertStatus(206)->assertHeader('Content-Range', "bytes 5000000-5242879/{$size}");
+    $this->get($url, ['Range' => 'bytes=10-19'])->assertHeader('Content-Range', "bytes 10-19/{$size}");
+});

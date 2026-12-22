@@ -48,15 +48,31 @@
     "scripts": {
         "setup": [
             "composer install",
-            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
-            "@php artisan storage:link",
+            "@php -r \"file_exists('.env') || (copy('.env.example', '.env') && passthru('php artisan key:generate'));\"",
             "npm install",
             "npm run build"
+        ],
+        "demo": [
+            "@php artisan migrate:fresh --seed --force"
+        ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "npx concurrently -k -n web,temps-reel,file,horloge -c blue,magenta,green,yellow \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work --tries=3\" \"php artisan schedule:work\""
+        ],
+        "live": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan demo:live"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
+        ],
+        "check": [
+            "@lint:check",
+            "@types:check",
+            "npm run check",
+            "npm run types:check",
+            "@test"
         ],
         "lint": [
             "pint --parallel"
@@ -77,17 +93,6 @@
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
-        ],
-        "demo": [
-            "@php artisan migrate:fresh --seed --force"
-        ],
-        "start": [
-            "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -k -n web,temps-reel,file,horloge -c blue,magenta,green,yellow \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work --tries=3\" \"php artisan schedule:work\""
-        ],
-        "live": [
-            "Composer\\Config::disableProcessTimeout",
-            "@php artisan demo:live"
         ]
     },
     "config": {
@@ -105,5 +110,13 @@
         "laravel": {
             "dont-discover": []
         }
+    },
+    "scripts-descriptions": {
+        "setup": "Installe les dépendances et prépare le fichier .env",
+        "demo": "Remet la base à zéro avec les données de démonstration",
+        "start": "Lance le site, le temps réel, la file d'attente et le planificateur",
+        "live": "Fait composer les candidats fictifs de l'examen ouvert",
+        "dev": "Lance l'environnement de développement avec rechargement à chaud",
+        "check": "Vérifie le style, les types et les tests"
     }
 }

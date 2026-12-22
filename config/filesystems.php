@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Les fichiers passent par MediaController, qui vérifie la signature et la personne.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

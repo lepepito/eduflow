@@ -146,6 +146,8 @@ const otherErrors = computed(() =>
         .map(([, message]) => message),
 );
 const levels = ['Facile', 'Moyenne', 'Difficile'];
+
+const rubricTotal = computed(() => form.rubric.reduce((sum, line) => sum + (Number(line.points) || 0), 0));
 </script>
 
 <template>
@@ -292,14 +294,7 @@ const levels = ['Facile', 'Moyenne', 'Difficile'];
 
         <fieldset v-if="isManual">
             <legend class="mb-2 text-sm font-medium">
-                {{
-                    $t('Barème : :total points', {
-                        total: formatNumber(
-                            form.rubric.reduce((sum, line) => sum + (Number(line.points) || 0), 0),
-                            2,
-                        ),
-                    })
-                }}
+                {{ $tn(rubricTotal, 'Barème : :count point', 'Barème : :count points', formatNumber(rubricTotal, 2)) }}
             </legend>
             <div v-for="(line, index) in form.rubric" :key="index" class="mb-2 flex items-center gap-2">
                 <Input

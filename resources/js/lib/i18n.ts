@@ -45,11 +45,14 @@ export function join(...parts: (string | number | null | undefined | false)[]): 
         .join(isArabic() ? '، ' : ', ');
 }
 
-/** Choisit entre un texte au singulier et un texte au pluriel. Zéro est singulier en français, pluriel en anglais. */
-export function tn(count: number, one: string, many: string): string {
+/**
+ * Choisit entre un texte au singulier et un texte au pluriel. Zéro est singulier en français, pluriel en anglais.
+ * `shown` remplace le nombre affiché, quand il faut l'écrire avec une virgule.
+ */
+export function tn(count: number, one: string, many: string, shown: string | number = count): string {
     const isOne = document.documentElement.lang === 'fr' ? count < 2 : count === 1;
 
-    return t(isOne ? one : many, { count });
+    return t(isOne ? one : many, { count: shown });
 }
 
 export function useLocale() {

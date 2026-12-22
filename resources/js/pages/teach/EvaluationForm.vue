@@ -381,7 +381,7 @@ const levels = ['Facile', 'Moyenne', 'Difficile'];
                 <template #margin
                     ><p class="pt-4 hand text-lg text-pen-blue">{{ question.position }}</p>
                     <p class="text-xs text-ink-soft">
-                        {{ t(':n pts', { n: formatNumber(question.points, 2) }) }}
+                        {{ $tn(question.points, ':count pt', ':count pts', formatNumber(question.points, 2)) }}
                     </p></template
                 >
                 <div class="border-b py-4"><QuestionReview :question="question" /></div>

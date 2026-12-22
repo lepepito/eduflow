@@ -108,7 +108,7 @@ const isSuspicious = (question: BankQuestion) =>
                                     question.theme,
                                     $t(question.type_label).toLowerCase(),
                                     $t(levels[question.difficulty - 1]).toLowerCase(),
-                                    $t(':n pts', { n: formatNumber(question.points, 2) }),
+                                    $tn(question.points, ':count pt', ':count pts', formatNumber(question.points, 2)),
                                     question.weight > 1 && $t('poids :n', { n: question.weight }),
                                 )
                             }}
@@ -152,7 +152,8 @@ const isSuspicious = (question: BankQuestion) =>
                     <QuestionReview :question="asQuestion(question)" />
                     <ul v-if="question.rubric" class="mt-2 text-sm text-ink-soft">
                         <li v-for="line in question.rubric" :key="line.label">
-                            {{ line.label }} : {{ $t(':n pts', { n: formatNumber(line.points, 2) }) }}
+                            {{ line.label }} :
+                            {{ $tn(line.points, ':count pt', ':count pts', formatNumber(line.points, 2)) }}
                         </li>
                     </ul>
                     <p v-if="question.explanation" dir="auto" class="mt-2 text-pen-green">{{ question.explanation }}</p>

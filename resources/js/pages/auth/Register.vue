@@ -44,7 +44,7 @@ const submit = () => form.submit(store(), { onError: () => form.reset('password'
         <Field :label="$t('Établissement')" for="institution" :error="form.errors.institution_id">
             <NativeSelect id="institution" v-model="form.institution_id" name="institution_id" required>
                 <option v-for="institution in institutions" :key="institution.id" :value="institution.id">
-                    {{ $join(institution.name, institution.city) }}
+                    {{ institution.name }}
                 </option>
             </NativeSelect>
         </Field>

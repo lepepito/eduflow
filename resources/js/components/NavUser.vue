@@ -32,7 +32,7 @@ const user = computed(() => page.props.auth.user!);
                 <span class="block font-medium">{{ user.name }}</span>
                 <span class="block truncate text-sm text-ink-soft" dir="ltr">{{ user.email }}</span>
                 <span v-if="user.institution" class="mt-1 block text-sm text-ink-soft">{{
-                    $join(user.institution.name, user.institution.city)
+                    user.institution.name
                 }}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

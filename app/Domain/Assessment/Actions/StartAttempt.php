@@ -11,6 +11,7 @@ use App\Domain\Assessment\Services\Deadline;
 use App\Domain\Assessment\Services\ExamGate;
 use App\Domain\Assessment\Services\QuestionDrawer;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,52 +29,55 @@ final class StartAttempt
     /** @param int|null $seed imposée par les données de démonstration, pour obtenir le même sujet à chaque remise à zéro */
     public function __invoke(Evaluation $evaluation, User $user, ?int $seed = null): Attempt
     {
+        // Compté d'abord : de deux clics simultanés, le second vise alors le même numéro, que la base refuse (§6).
+        $number = $evaluation->attempts()->where('user_id', $user->id)->count() + 1;
+
         if ($running = $this->running($evaluation, $user)) {
             return $running;
         }
 
         if ($refusal = $this->gate->refusal($evaluation, $user)) {
-            throw $refusal;
+            // « Plus de tentative » peut venir du premier de deux clics : sa copie est alors la bonne réponse.
+            return $this->running($evaluation, $user) ?? throw $refusal;
         }
 
         [$room, $seat] = $this->takeSeat($evaluation);
 
-        $attempt = DB::transaction(function () use ($evaluation, $user, $seed, $room, $seat): Attempt {
-            // Verrou sur le candidat : un double clic ne crée pas deux copies.
-            User::whereKey($user->id)->lockForUpdate()->first();
-
-            if ($running = $this->running($evaluation, $user)) {
-                return $running;
-            }
-
-            $startedAt = now();
-            $attempt = $evaluation->attempts()->create([
-                'user_id' => $user->id,
-                'room_id' => $room?->id,
-                'seat' => $seat,
-                'number' => $evaluation->attempts()->where('user_id', $user->id)->count() + 1,
-                'anonymous_code' => $this->anonymousCode($evaluation),
-                'seed' => $seed ?? random_int(1, 2_147_483_647),
-                'status' => AttemptStatus::InProgress,
-                'started_at' => $startedAt,
-                'deadline_at' => Deadline::compute(
-                    $startedAt,
-                    $evaluation->duration_min,
-                    $evaluation->closes_at,
-                    $user->extraTimePercent(),
-                ),
-                'last_seen_at' => $startedAt,
-            ]);
-
-            $this->freezeCopy($attempt, $evaluation);
-
-            return $attempt;
-        });
+        try {
+            $attempt = DB::transaction(fn (): Attempt => $this->createCopy($evaluation, $user, $number, $seed, $room, $seat));
+        } catch (UniqueConstraintViolationException $duplicate) {
+            // Double clic : on rend la copie que le premier vient de créer.
+            return $this->running($evaluation, $user) ?? throw $duplicate;
+        }
 
         // Le surveillant voit la place s'occuper.
-        if ($attempt->wasRecentlyCreated) {
-            ProctorFeed::status($attempt);
-        }
+        ProctorFeed::status($attempt);
+
+        return $attempt;
+    }
+
+    private function createCopy(Evaluation $evaluation, User $user, int $number, ?int $seed, ?ExamRoom $room, ?int $seat): Attempt
+    {
+        $startedAt = now();
+        $attempt = $evaluation->attempts()->create([
+            'user_id' => $user->id,
+            'room_id' => $room?->id,
+            'seat' => $seat,
+            'number' => $number,
+            'anonymous_code' => $this->anonymousCode($evaluation),
+            'seed' => $seed ?? random_int(1, 2_147_483_647),
+            'status' => AttemptStatus::InProgress,
+            'started_at' => $startedAt,
+            'deadline_at' => Deadline::compute(
+                $startedAt,
+                $evaluation->duration_min,
+                $evaluation->closes_at,
+                $user->extraTimePercent(),
+            ),
+            'last_seen_at' => $startedAt,
+        ]);
+
+        $this->freezeCopy($attempt, $evaluation);
 
         return $attempt;
     }

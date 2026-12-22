@@ -35,9 +35,14 @@ class AttemptController extends Controller
     public function show(Request $request, Attempt $attempt, CopyPresenter $copy, CloseExpiredAttempts $closeExpired): Response|RedirectResponse
     {
         abort_unless($attempt->user_id === $request->user()->id, 404);
-        $closeExpired(fn ($query) => $query->whereKey($attempt->id));
 
-        if (! $attempt->refresh()->isOpen()) {
+        // Temps écoulé sans que le navigateur ait pu remettre la copie : elle est remise maintenant.
+        if ($attempt->deadline_at?->isPast()) {
+            $closeExpired(fn ($query) => $query->whereKey($attempt->id));
+            $attempt->refresh();
+        }
+
+        if (! $attempt->isOpen()) {
             return redirect()->route('learn.attempts.show', $attempt);
         }
 

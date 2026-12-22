@@ -28,6 +28,15 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'locale' => app()->getLocale(),
             'auth' => ['user' => fn () => $this->user($request->user())],
+            // La page d'examen n'a ni menu ni cloche : une promotion entière l'ouvre à la même minute.
+            ...($request->routeIs('exam.show') ? [] : $this->badges($request)),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function badges(Request $request): array
+    {
+        return [
             'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             // Conversations où l'on m'a écrit depuis ma dernière lecture. Null : pas de messagerie sans établissement.
             'mail' => fn () => $request->user()?->institution_id === null ? null : Conversation::unreadBy($request->user())->count(),

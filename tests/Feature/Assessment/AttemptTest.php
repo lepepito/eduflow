@@ -8,7 +8,6 @@ use App\Domain\Assessment\Actions\SubmitAttempt;
 use App\Domain\Assessment\Enums\AttemptStatus;
 use App\Domain\Assessment\Enums\IncidentType;
 use App\Domain\Assessment\Exceptions\AttemptRefused;
-use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Services\QuestionDrawer;
 use App\Domain\Catalog\Models\Course;
 use App\Domain\Identity\Models\Accommodation;
@@ -17,18 +16,6 @@ beforeEach(function () {
     $this->freezeSecond();
     $this->course = Course::factory()->published()->create();
 });
-
-/** Lot de réponses tel que l'envoie le navigateur. */
-function batch(Attempt $attempt, int $count, int $seq = 1, string $choice = 'a'): array
-{
-    return $attempt->questions()->limit($count)->pluck('question_id')
-        ->map(fn (int $id) => [
-            'question_id' => $id,
-            'value' => ['choice' => $choice],
-            'seq' => $seq,
-            'client_at' => now()->toIso8601String(),
-        ])->all();
-}
 
 describe('accès', function () {
     it('refuse un candidat hors fenêtre, non inscrit ou sans ses prérequis', function (array $attributes, bool $isEnrolled, string $reason) {

@@ -65,3 +65,6 @@ require __DIR__.'/learn.php';
 require __DIR__.'/exam.php';
 require __DIR__.'/teach.php';
 require __DIR__.'/manage.php';
+
+// Une adresse inconnue passe quand même par la session : la page d'erreur garde le menu de la personne.
+Route::fallback(fn () => abort(404));

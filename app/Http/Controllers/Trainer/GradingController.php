@@ -60,7 +60,10 @@ class GradingController extends Controller
                     ...$presenter->question($item),
                     'item_id' => $item->id,
                     'answer' => $answer,
-                    'file_url' => isset($answer['media_id']) ? Media::find($answer['media_id'])?->signedUrl($user) : null,
+                    // Seulement un fichier déposé par ce candidat : le numéro envoyé par son navigateur est falsifiable.
+                    'file_url' => isset($answer['media_id'])
+                        ? Media::where('owner_id', $attempt->user_id)->where('kind', 'submission')->find($answer['media_id'])?->signedUrl($user)
+                        : null,
                     'rubric' => $item->question->rubric,
                     'explanation' => $item->question->explanation,
                     'round' => $round,

@@ -1,12 +1,17 @@
 <?php
 
+use App\Domain\Assessment\Actions\SaveAnswers;
 use App\Domain\Assessment\Actions\StartAttempt;
+use App\Domain\Assessment\Actions\SubmitAttempt;
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Models\Evaluation;
+use App\Domain\Assessment\Models\ExamRoom;
 use App\Domain\Assessment\Models\Question;
 use App\Domain\Assessment\Models\QuestionBank;
 use App\Domain\Catalog\Actions\EnrollLearner;
 use App\Domain\Catalog\Models\Course;
+use App\Domain\Grades\Enums\GradeStatus;
+use App\Domain\Grades\Models\Grade;
 use App\Domain\Identity\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,4 +57,49 @@ function evaluation(Course $course, int $closed = 5, int $open = 0, array $attri
 function startedAttempt(Evaluation $evaluation, ?User $learner = null): Attempt
 {
     return app(StartAttempt::class)($evaluation, $learner ?? enrolled($evaluation->course));
+}
+
+/** Une salle pour l'épreuve, avec son surveillant. */
+function examRoom(Evaluation $evaluation, ?User $proctor = null): ExamRoom
+{
+    return $evaluation->rooms()->create([
+        'name' => 'Amphi 1',
+        'capacity' => 30,
+        'proctor_id' => ($proctor ?? member($evaluation->course, Role::Proctor))->id,
+    ]);
+}
+
+/** Lot de réponses tel que l'envoie le navigateur. */
+function batch(Attempt $attempt, int $count, int $seq = 1, string $choice = 'a'): array
+{
+    return $attempt->questions()->limit($count)->pluck('question_id')
+        ->map(fn (int $id) => [
+            'question_id' => $id,
+            'value' => ['choice' => $choice],
+            'seq' => $seq,
+            'client_at' => now()->toIso8601String(),
+        ])->all();
+}
+
+/** Copie remise avec une seule question ouverte sur 5 points. */
+function submittedOpenCopy(Course $course, array $attributes = []): Attempt
+{
+    $attempt = startedAttempt(evaluation($course, closed: 0, open: 1, attributes: $attributes));
+    $question = $attempt->questions()->first();
+    app(SaveAnswers::class)($attempt, [['question_id' => $question->question_id, 'value' => ['text' => 'Ma réponse'], 'seq' => 1]]);
+    app(SubmitAttempt::class)($attempt);
+
+    return $attempt->fresh();
+}
+
+function publishedGrade(Course $course, float $value, ?int $evaluationId = null): Grade
+{
+    return Grade::create([
+        'user_id' => enrolled($course)->id,
+        'course_id' => $course->id,
+        'evaluation_id' => $evaluationId,
+        'value' => $value,
+        'status' => GradeStatus::Published,
+        'published_at' => now(),
+    ]);
 }

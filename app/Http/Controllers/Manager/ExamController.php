@@ -12,6 +12,7 @@ use App\Domain\Identity\Notifications\AppNotice;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -41,14 +42,14 @@ class ExamController extends Controller
                     'learners' => $e->course->enrollments_count,
                     'rooms' => $e->rooms->map(fn (ExamRoom $room) => [...$room->only('id', 'name', 'capacity', 'proctor_id'), 'proctor' => $room->proctor?->name]),
                 ]),
-            'proctors' => User::role([Role::Proctor, Role::Trainer])->where('institution_id', auth()->user()->institution_id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'proctors' => $this->staff()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function schedule(Request $request, Evaluation $evaluation): RedirectResponse
     {
         abort_unless($evaluation->isExam(), 404);
-        $staff = User::where('institution_id', $evaluation->course->institution_id)->pluck('id');
+        $staff = $this->staff()->pluck('id');
 
         $data = $request->validate([
             'opens_at' => ['required', 'date'],
@@ -82,6 +83,14 @@ class ExamController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Épreuve planifiée. Les inscrits et les surveillants la voient déjà.')]);
 
         return back();
+    }
+
+    /** Ceux qui peuvent surveiller : les surveillants et les formateurs de l'établissement. @return Builder<User> */
+    private function staff(): Builder
+    {
+        return User::role([Role::Proctor, Role::Trainer])
+            ->where('institution_id', auth()->user()->institution_id)
+            ->where('is_active', true);
     }
 
     /** Un surveillant ne peut pas être dans deux épreuves en même temps. @param Collection<int, int> $proctors */

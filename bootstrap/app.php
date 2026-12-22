@@ -9,9 +9,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Spatie\Permission\Middleware\RoleMiddleware;
-use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -38,19 +36,4 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->expectsJson());
-
-        // Pages d'erreur dans le style de l'application.
-        $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
-            $status = $response->getStatusCode();
-
-            if ($request->expectsJson() || ! in_array($status, [403, 404, 419, 429, 503], true)) {
-                return $response;
-            }
-
-            if ($status === 419) {
-                return back()->with('status', __('La page a expiré. Réessayez.'));
-            }
-
-            return Inertia::render('public/Error', ['status' => $status])->toResponse($request)->setStatusCode($status);
-        });
     })->create();

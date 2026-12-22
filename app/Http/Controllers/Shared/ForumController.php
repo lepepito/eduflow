@@ -11,7 +11,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -82,7 +84,8 @@ class ForumController extends Controller
 
         $thread = DB::transaction(function () use ($course, $request, $data): ForumThread {
             $thread = $course->threads()->create(['user_id' => $request->user()->id, 'title' => $data['title'], 'last_post_at' => now()]);
-            $thread->posts()->create(['user_id' => $request->user()->id, 'body' => $data['body']]);
+            $post = $thread->posts()->create(['user_id' => $request->user()->id, 'body' => $data['body']]);
+            $this->notifyReaders($course, $thread, $post, $request->user());
 
             return $thread;
         });
@@ -154,21 +157,33 @@ class ForumController extends Controller
         return $user->hasRole(Role::Manager) || ($user->hasRole(Role::Trainer) && $user->teaches($course));
     }
 
-    /** L'auteur du fil et les personnes mentionnées par @Prénom Nom sont prévenus. */
+    /** L'auteur du fil, et les membres du cours mentionnés par @Prénom Nom. */
     private function notifyReaders(Course $course, ForumThread $thread, ForumPost $post, User $author): void
     {
-        $participants = User::whereIn('id', $thread->posts()->distinct()->pluck('user_id'))->get()
-            ->filter(fn (User $u) => $u->id !== $author->id)
-            ->filter(fn (User $u) => $u->id === $thread->user_id || str_contains($post->body, "@{$u->name}"));
+        $mentioned = str_contains($post->body, '@')
+            ? $this->members($course)->filter(fn (User $u) => $u->id !== $author->id && str_contains($post->body, "@{$u->name}"))
+            : collect();
+        $notice = fn (string $title) => new AppNotice(
+            title: $title,
+            body: $thread->title,
+            url: route('forum.show', [$course, $thread]),
+            icon: 'forum',
+            params: ['name' => $author->name],
+        );
 
-        foreach ($participants as $participant) {
-            $participant->notify(new AppNotice(
-                title: ':name a répondu dans le forum',
-                body: $thread->title,
-                url: route('forum.show', [$course, $thread]),
-                icon: 'forum',
-                params: ['name' => $author->name],
-            ));
+        Notification::send($mentioned, $notice(':name vous a mentionné dans le forum'));
+
+        if ($thread->user_id !== $author->id && ! $mentioned->contains('id', $thread->user_id)) {
+            $thread->user->notify($notice(':name a répondu dans le forum'));
         }
+    }
+
+    /** @return Collection<int, User> */
+    private function members(Course $course): Collection
+    {
+        return User::whereIn('id', $course->enrollments()->active()->select('user_id'))
+            ->orWhereIn('id', $course->groups()->select('trainer_id'))
+            ->orWhere('id', $course->owner_id)
+            ->get(['id', 'name']);
     }
 }

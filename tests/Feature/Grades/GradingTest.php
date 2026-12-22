@@ -1,9 +1,6 @@
 <?php
 
-use App\Domain\Assessment\Actions\SaveAnswers;
-use App\Domain\Assessment\Actions\SubmitAttempt;
 use App\Domain\Assessment\Enums\AttemptStatus;
-use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Catalog\Models\Course;
 use App\Domain\Certification\Enums\CertificateStatus;
 use App\Domain\Certification\Models\Certificate;
@@ -22,29 +19,6 @@ beforeEach(function () {
     $this->course = Course::factory()->published()->create();
     $this->manager = member($this->course, Role::Manager);
 });
-
-/** Copie remise avec une seule question ouverte sur 5 points. */
-function submittedOpenCopy(Course $course, array $attributes = []): Attempt
-{
-    $attempt = startedAttempt(evaluation($course, closed: 0, open: 1, attributes: $attributes));
-    $question = $attempt->questions()->first();
-    app(SaveAnswers::class)($attempt, [['question_id' => $question->question_id, 'value' => ['text' => 'Ma réponse'], 'seq' => 1]]);
-    app(SubmitAttempt::class)($attempt);
-
-    return $attempt->fresh();
-}
-
-function publishedGrade(Course $course, float $value, ?int $evaluationId = null): Grade
-{
-    return Grade::create([
-        'user_id' => enrolled($course)->id,
-        'course_id' => $course->id,
-        'evaluation_id' => $evaluationId,
-        'value' => $value,
-        'status' => GradeStatus::Published,
-        'published_at' => now(),
-    ]);
-}
 
 describe('correction', function () {
     it('attend un correcteur pour une question ouverte', function () {

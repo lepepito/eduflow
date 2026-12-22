@@ -128,8 +128,8 @@ class DemoSeeder extends Seeder
 
     private function people(): void
     {
-        $this->safi = Institution::create(['name' => 'Institut Argane, Safi', 'slug' => 'argane-safi', 'city' => 'Safi', 'settings' => ['grade_format' => '20', 'incident_retention_months' => 12]]);
-        $marrakech = Institution::create(['name' => 'Institut Argane, Marrakech', 'slug' => 'argane-marrakech', 'city' => 'Marrakech', 'settings' => ['grade_format' => '20']]);
+        $this->safi = Institution::create(['name' => 'Institut Argane de Safi', 'slug' => 'argane-safi', 'city' => 'Safi', 'settings' => ['grade_format' => '20', 'incident_retention_months' => 12]]);
+        $marrakech = Institution::create(['name' => 'Institut Argane de Marrakech', 'slug' => 'argane-marrakech', 'city' => 'Marrakech', 'settings' => ['grade_format' => '20']]);
 
         $this->user('Administrateur EduFlow', 'admin@eduflow.test', Role::Admin, null);
         $this->manager = $this->user('Nadia Chraibi', 'responsable@eduflow.test', Role::Manager);
@@ -473,7 +473,7 @@ class DemoSeeder extends Seeder
         // Quelques candidats ont déjà commencé, pour que la salle ne soit pas vide.
         $final->update(['access_rule' => null]);
         $this->at('-12 minutes', function () use ($final, $rooms): void {
-            $started = $this->learners->slice(12, 22)->values()->map(fn (User $u) => app(StartAttempt::class)($final, $u));
+            $started = $this->learners->slice(12, 22)->values()->map(fn (User $u) => app(StartAttempt::class)($final, $u, mt_rand()));
             $started->each(fn (Attempt $a) => $this->simulator->answer($a, share: mt_rand(20, 80) / 100));
             foreach ([[2, IncidentType::TabHidden], [2, IncidentType::WindowBlur], [5, IncidentType::Paste], [9, IncidentType::FullscreenExit]] as [$i, $type]) {
                 app(ReportIncident::class)($started[$i], $type);
@@ -607,7 +607,7 @@ class DemoSeeder extends Seeder
 
     private function passQuiz(Evaluation $quiz): void
     {
-        $attempt = app(StartAttempt::class)($quiz, $this->salma);
+        $attempt = app(StartAttempt::class)($quiz, $this->salma, mt_rand());
         $this->simulator->answer($attempt, ability: 1.0);
         app(SubmitAttempt::class)($attempt);
     }
@@ -619,7 +619,7 @@ class DemoSeeder extends Seeder
     private function simulateCandidates(Evaluation $exam, Collection $candidates): Collection
     {
         return $candidates->values()->map(function (User $user) use ($exam): Attempt {
-            $attempt = app(StartAttempt::class)($exam, $user);
+            $attempt = app(StartAttempt::class)($exam, $user, mt_rand());
             $this->simulator->answer($attempt);
 
             if (mt_rand(1, 6) === 1) {

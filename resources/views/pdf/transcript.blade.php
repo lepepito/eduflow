@@ -21,7 +21,7 @@
     @forelse ($courses as $item)
         <h2>{{ $item['course']['title'] }} <span class="soft" style="font-weight: normal">{{ $item['course']['code'] }}</span></h2>
         <table class="lines">
-            <tr><th>Évaluation</th><th>Publiée le</th><th class="num">Note sur 20</th></tr>
+            <tr><th style="width: 60%">Évaluation</th><th style="width: 20%">Publiée le</th><th class="num" style="width: 20%">Note sur 20</th></tr>
             @foreach ($item['grades'] as $grade)
                 <tr>
                     <td>{{ $grade['label'] }}

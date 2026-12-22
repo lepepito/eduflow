@@ -25,9 +25,10 @@ final class StartAttempt
         private readonly QuestionDrawer $drawer,
     ) {}
 
-    public function __invoke(Evaluation $evaluation, User $user): Attempt
+    /** @param int|null $seed imposée par les données de démonstration, pour obtenir le même sujet à chaque remise à zéro */
+    public function __invoke(Evaluation $evaluation, User $user, ?int $seed = null): Attempt
     {
-        $attempt = DB::transaction(function () use ($evaluation, $user): Attempt {
+        $attempt = DB::transaction(function () use ($evaluation, $user, $seed): Attempt {
             // Verrou sur le candidat : un double clic ne crée pas deux copies.
             User::whereKey($user->id)->lockForUpdate()->first();
 
@@ -53,7 +54,7 @@ final class StartAttempt
                 'seat' => $seat,
                 'number' => $evaluation->attempts()->where('user_id', $user->id)->count() + 1,
                 'anonymous_code' => $this->anonymousCode($evaluation),
-                'seed' => random_int(1, 2_147_483_647),
+                'seed' => $seed ?? random_int(1, 2_147_483_647),
                 'status' => AttemptStatus::InProgress,
                 'started_at' => $startedAt,
                 'deadline_at' => Deadline::compute(

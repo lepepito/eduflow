@@ -87,3 +87,14 @@ it('efface l\'identité sans perdre les notes publiées', function () {
         ->is_active->toBeFalse()
         ->and($grade->refresh()->user_id)->toBe($user->id);
 });
+
+it('garde le menu et la langue sur une page introuvable', function (string $url) {
+    $user = account();
+    $user->update(['locale' => 'ar']);
+
+    $this->actingAs($user)->get($url)->assertNotFound()->assertInertia(fn ($page) => $page
+        ->component('public/Error')
+        ->where('status', 404)
+        ->where('locale', 'ar')
+        ->where('auth.user.id', $user->id));
+})->with(['/une-page-inconnue', '/catalog/un-cours-inconnu']);

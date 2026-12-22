@@ -2,11 +2,15 @@
 
 namespace App\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** Lot de réponses envoyé toutes les 10 secondes, à chaque changement, ou après une coupure (C4). */
 class SaveAnswersRequest extends FormRequest
 {
+    /** Une réponse rédigée de vingt pages tient dans cette limite. */
+    private const MAX_BYTES = 100_000;
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -15,7 +19,11 @@ class SaveAnswersRequest extends FormRequest
             'answers.*.question_id' => ['required', 'integer'],
             'answers.*.seq' => ['required', 'integer', 'min:1'],
             'answers.*.client_at' => ['nullable', 'date'],
-            'answers.*.value' => ['nullable', 'array'],
+            'answers.*.value' => ['nullable', 'array', 'max:50', function (string $attribute, mixed $value, Closure $fail): void {
+                if (strlen((string) json_encode($value)) > self::MAX_BYTES) {
+                    $fail(__('Cette réponse est trop longue.'));
+                }
+            }],
             'offline' => ['boolean'],
             'last_message_id' => ['nullable', 'integer'],
         ];

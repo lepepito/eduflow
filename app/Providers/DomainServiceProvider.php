@@ -13,6 +13,7 @@ use App\Domain\Learning\Actions\AwardBadges;
 use App\Domain\Learning\Actions\RecordLessonActivity;
 use App\Domain\Learning\Events\CourseCompleted;
 use App\Domain\Learning\Events\ProgressMade;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 /** Relie les domaines entre eux : services, politiques d'accès et réactions aux événements. */
 class DomainServiceProvider extends ServiceProvider
@@ -44,11 +47,14 @@ class DomainServiceProvider extends ServiceProvider
         Factory::guessFactoryNamesUsing(fn (string $model) => 'Database\\Factories\\'.class_basename($model).'Factory');
 
         $this->configureRateLimits();
+        // Un compte désactivé perd aussitôt l'accès à l'API.
+        Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid) => $isValid && $token->tokenable instanceof User && $token->tokenable->is_active);
         $this->connectDomains();
     }
 
     private function configureRateLimits(): void
     {
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by('api:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('messages', fn (Request $request) => Limit::perMinute(30)->by('messages:'.$request->user()?->id));
         // Un enregistrement toutes les 10 s, plus un à chaque changement de réponse.
         RateLimiter::for('exam', fn (Request $request) => Limit::perMinute(240)->by('exam:'.$request->user()?->id));

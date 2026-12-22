@@ -2,6 +2,7 @@
 
 namespace App\Domain\Assessment\Exceptions;
 
+use App\Http\ProblemDetails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,13 +40,8 @@ class AttemptRefused extends RuntimeException
     /** Format Problem Details (RFC 9457) pour les appels JSON de l'examen. */
     public function render(Request $request): JsonResponse|RedirectResponse
     {
-        if ($request->expectsJson()) {
-            return response()->json([
-                'type' => "https://eduflow.test/problems/{$this->reason}",
-                'title' => $this->getMessage(),
-                'status' => $this->httpStatus,
-                'reason' => $this->reason,
-            ], $this->httpStatus, ['Content-Type' => 'application/problem+json']);
+        if ($request->expectsJson() || $request->is('api/v1/*')) {
+            return ProblemDetails::make($this->httpStatus, $this->reason, $this->getMessage());
         }
 
         Inertia::flash('toast', ['type' => 'error', 'message' => $this->getMessage()]);

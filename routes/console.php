@@ -11,3 +11,6 @@ Schedule::command('eduflow:remind-live')->everyMinute()->withoutOverlapping();
 
 // Applique les durées de conservation (§8).
 Schedule::command('eduflow:purge')->dailyAt('03:15');
+
+// Jetons de l'API expirés depuis plus d'un jour.
+Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('03:30');

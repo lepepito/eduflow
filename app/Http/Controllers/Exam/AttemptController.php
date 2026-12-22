@@ -11,10 +11,10 @@ use App\Domain\Assessment\Enums\IncidentType;
 use App\Domain\Assessment\Exceptions\AttemptRefused;
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Models\Evaluation;
-use App\Domain\Assessment\Models\RoomMessage;
 use App\Domain\Assessment\Services\CopyPresenter;
 use App\Domain\Content\Models\Media;
 use App\Http\Controllers\Controller;
+use App\Http\Presenters\AttemptPresenter;
 use App\Http\Requests\SaveAnswersRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -53,7 +53,7 @@ class AttemptController extends Controller
                 'extra_time_percent' => $request->user()->extraTimePercent(),
             ],
             'questions' => $copy->forCandidate($attempt),
-            'state' => $this->snapshot($attempt),
+            'state' => AttemptPresenter::snapshot($attempt),
         ]);
     }
 
@@ -62,7 +62,7 @@ class AttemptController extends Controller
     {
         $this->authorizeCandidate($request, $attempt);
 
-        return response()->json($this->snapshot($attempt));
+        return response()->json(AttemptPresenter::snapshot($attempt));
     }
 
     public function save(SaveAnswersRequest $request, Attempt $attempt, SaveAnswers $save): JsonResponse
@@ -72,9 +72,9 @@ class AttemptController extends Controller
 
         return response()->json([
             'saved' => $saved,
-            ...$this->clock($attempt->refresh()),
+            ...AttemptPresenter::clock($attempt->refresh()),
             // Annonces parues depuis le dernier appel : elles arrivent même si le WebSocket est coupé.
-            'messages' => $this->messagesAfter($attempt, $request->integer('last_message_id')),
+            'messages' => AttemptPresenter::messagesAfter($attempt, $request->integer('last_message_id')),
         ]);
     }
 
@@ -98,7 +98,7 @@ class AttemptController extends Controller
             );
         }
 
-        return response()->json($this->clock($attempt));
+        return response()->json(AttemptPresenter::clock($attempt));
     }
 
     /** Dépôt d'un fichier en réponse à une question. */
@@ -136,40 +136,5 @@ class AttemptController extends Controller
     private function authorizeCandidate(Request $request, Attempt $attempt): void
     {
         abort_unless($attempt->user_id === $request->user()->id, 404);
-    }
-
-    /** @return array<string, mixed> */
-    private function snapshot(Attempt $attempt): array
-    {
-        return [
-            ...$this->clock($attempt),
-            'answers' => $attempt->answers()->get()->map->only('question_id', 'value', 'seq'),
-            'messages' => $this->messagesAfter($attempt, 0),
-        ];
-    }
-
-    /**
-     * Le navigateur ne compte jamais avec sa propre horloge : il part de celle-ci (C3).
-     *
-     * @return array<string, mixed>
-     */
-    private function clock(Attempt $attempt): array
-    {
-        return [
-            'status' => $attempt->status,
-            'server_now' => now()->format('Y-m-d\TH:i:s.vP'),
-            'deadline_at' => $attempt->deadline_at,
-        ];
-    }
-
-    /** @return array<int, mixed> */
-    private function messagesAfter(Attempt $attempt, int $lastId): array
-    {
-        return $attempt->room_id === null ? [] : RoomMessage::where('room_id', $attempt->room_id)
-            ->where('id', '>', $lastId)
-            ->where('created_at', '>=', $attempt->started_at)
-            ->orderBy('id')
-            ->get(['id', 'body', 'created_at'])
-            ->toArray();
     }
 }

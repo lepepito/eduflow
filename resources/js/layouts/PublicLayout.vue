@@ -9,6 +9,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { home, login } from '@/routes';
 import { index as catalog } from '@/routes/catalog';
 import { lookup } from '@/routes/certificates';
+import docs from '@/routes/docs';
 
 const page = usePage();
 const { isCurrentOrParentUrl } = useCurrentUrl();
@@ -52,9 +53,14 @@ const links = [
         <footer class="border-t text-sm text-ink-soft">
             <div class="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-6 sm:px-8">
                 <p>{{ $t("Projet d'études. Les établissements, les cours et les personnes sont fictifs.") }}</p>
-                <Link :href="lookup()" class="underline underline-offset-4 hover:text-pen-blue">{{
-                    $t('Vérifier un certificat')
-                }}</Link>
+                <nav class="flex gap-6" :aria-label="$t('Liens utiles')">
+                    <Link :href="lookup()" class="underline underline-offset-4 hover:text-pen-blue">{{
+                        $t('Vérifier un certificat')
+                    }}</Link>
+                    <Link :href="docs.api()" class="underline underline-offset-4 hover:text-pen-blue">{{
+                        $t('API')
+                    }}</Link>
+                </nav>
             </div>
         </footer>
         <Toaster position="bottom-right" />

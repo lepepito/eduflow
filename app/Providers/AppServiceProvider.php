@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
     /** Pages d'erreur dans le style de l'application, avec le menu et la langue de la personne. */
     private function errorPage(ExceptionResponse $error): ExceptionResponse|Response|null
     {
-        if ($error->request->expectsJson() || ! in_array($error->statusCode(), [403, 404, 419, 429, 503], true)) {
+        if ($error->request->expectsJson() || $error->request->is('api/v1/*') || ! in_array($error->statusCode(), [403, 404, 419, 429, 503], true)) {
             return null;
         }
 

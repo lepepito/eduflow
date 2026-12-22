@@ -1,0 +1,2294 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "API EduFlow",
+        "version": "1.0.0",
+        "description": "Accès au catalogue, aux leçons, aux épreuves, aux notes et aux certificats.\n\nLes réponses sont en JSON, dans une clé `data`. Les listes sont paginées (`meta`, `links`), se filtrent avec `filter[…]` et se trient avec `sort`. Les dates sont au format ISO 8601. Toutes les erreurs ont la même forme, Problem Details (RFC 9457) : lisez `reason` dans le code et affichez `title` à la personne.\n\n120 requêtes par minute et par compte, 240 pendant une épreuve. Au-delà, la réponse est 429 avec `Retry-After`.",
+        "license": {
+            "name": "MIT",
+            "identifier": "MIT"
+        }
+    },
+    "servers": [
+        {
+            "url": "/api/v1",
+            "description": "Ce serveur"
+        }
+    ],
+    "security": [
+        {
+            "jeton": []
+        }
+    ],
+    "tags": [
+        {
+            "name": "Connexion",
+            "description": "Un jeton d'accès vit une heure, un jeton de renouvellement trente jours. Ce dernier ne sert qu'une fois : il est remplacé à chaque usage."
+        },
+        {
+            "name": "Catalogue",
+            "description": "Public, sans jeton."
+        },
+        {
+            "name": "Leçons",
+            "description": "Cours suivis par l'apprenant. Une leçon verrouillée ne donne pas son contenu."
+        },
+        {
+            "name": "Épreuves",
+            "description": "Le serveur tient le temps : `deadline_at` fait foi, jamais l'horloge du client. Envoyez les réponses à chaque changement et au moins toutes les dix secondes ; après une coupure, renvoyez-les toutes, l'ordre est rétabli grâce à `seq`."
+        },
+        {
+            "name": "Notes et certificats",
+            "description": "Seules les notes publiées par le jury sont visibles."
+        },
+        {
+            "name": "Formateur",
+            "description": "Un formateur ne voit que ses propres groupes."
+        }
+    ],
+    "paths": {
+        "/auth/token": {
+            "post": {
+                "tags": ["Connexion"],
+                "operationId": "createToken",
+                "summary": "Obtenir un jeton",
+                "description": "Cinq essais par minute. Si la double authentification est activée, la réponse 401 porte `two_factor_required` : renvoyez la demande avec `code`.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    },
+                                    "device": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "description": "Nom de l'appareil. Un nouveau jeton remplace celui du même appareil."
+                                    },
+                                    "code": {
+                                        "type": "string",
+                                        "description": "Code à six chiffres."
+                                    }
+                                },
+                                "required": ["email", "password", "device"]
+                            },
+                            "example": {
+                                "email": "apprenant@eduflow.test",
+                                "password": "password",
+                                "device": "Mon application"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Jetons créés.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Tokens"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429"
+                    }
+                },
+                "security": []
+            },
+            "delete": {
+                "tags": ["Connexion"],
+                "operationId": "revokeToken",
+                "summary": "Déconnecter cet appareil",
+                "responses": {
+                    "204": {
+                        "description": "Jetons supprimés."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    }
+                }
+            }
+        },
+        "/auth/refresh": {
+            "post": {
+                "tags": ["Connexion"],
+                "operationId": "refreshToken",
+                "summary": "Renouveler les jetons",
+                "description": "Envoyez le jeton de renouvellement dans `Authorization`.",
+                "responses": {
+                    "200": {
+                        "description": "Nouvelle paire de jetons. L'ancienne ne marche plus.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Tokens"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    }
+                }
+            }
+        },
+        "/me": {
+            "get": {
+                "tags": ["Connexion"],
+                "operationId": "getMe",
+                "summary": "Mon compte",
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    }
+                }
+            }
+        },
+        "/courses": {
+            "get": {
+                "tags": ["Catalogue"],
+                "operationId": "listCourses",
+                "summary": "Chercher un cours",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Search"
+                    },
+                    {
+                        "name": "filter[subject]",
+                        "in": "query",
+                        "description": "Matière.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter[price]",
+                        "in": "query",
+                        "description": "Gratuit ou payant.",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["free", "paid"]
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Tri : `title`, `hours`, `price`, `created_at`. Un `-` devant inverse l'ordre, une virgule ajoute un second critère.",
+                        "schema": {
+                            "type": "string",
+                            "default": "title",
+                            "examples": ["title"]
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/Page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PerPage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["data", "links", "meta"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Course"
+                                            }
+                                        },
+                                        "links": {
+                                            "$ref": "#/components/schemas/PageLinks"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PageMeta"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/courses/{course}": {
+            "get": {
+                "tags": ["Catalogue"],
+                "operationId": "getCourse",
+                "summary": "Fiche d'un cours",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Course"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Course"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/courses/{course}/enrollment": {
+            "post": {
+                "tags": ["Leçons"],
+                "operationId": "enroll",
+                "summary": "S'inscrire à un cours gratuit",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Course"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Inscrit, ou en liste d'attente si le cours est complet.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Enrollment"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Déjà inscrit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Enrollment"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "402": {
+                        "$ref": "#/components/responses/402"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    }
+                }
+            },
+            "delete": {
+                "tags": ["Leçons"],
+                "operationId": "leaveCourse",
+                "summary": "Se désinscrire",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Course"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Désinscrit. La progression est gardée."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    }
+                }
+            }
+        },
+        "/me/enrollments": {
+            "get": {
+                "tags": ["Leçons"],
+                "operationId": "listEnrollments",
+                "summary": "Mes cours",
+                "parameters": [
+                    {
+                        "name": "filter[status]",
+                        "in": "query",
+                        "description": "État de l'inscription.",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["active", "waitlisted", "completed", "cancelled"]
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Tri : `last_activity_at`, `progress`, `created_at`. Un `-` devant inverse l'ordre, une virgule ajoute un second critère.",
+                        "schema": {
+                            "type": "string",
+                            "default": "-last_activity_at",
+                            "examples": ["-last_activity_at"]
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/Page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PerPage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["data", "links", "meta"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Enrollment"
+                                            }
+                                        },
+                                        "links": {
+                                            "$ref": "#/components/schemas/PageLinks"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PageMeta"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    }
+                }
+            }
+        },
+        "/courses/{course}/lessons": {
+            "get": {
+                "tags": ["Leçons"],
+                "operationId": "listLessons",
+                "summary": "Sommaire et progression",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Course"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Outline"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    }
+                }
+            }
+        },
+        "/courses/{course}/lessons/{key}": {
+            "get": {
+                "tags": ["Leçons"],
+                "operationId": "getLesson",
+                "summary": "Lire une leçon",
+                "description": "409 si la leçon est encore verrouillée.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Course"
+                    },
+                    {
+                        "$ref": "#/components/parameters/LessonKey"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Lesson"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/409"
+                    }
+                }
+            }
+        },
+        "/courses/{course}/lessons/{key}/activity": {
+            "post": {
+                "tags": ["Leçons"],
+                "operationId": "recordActivity",
+                "summary": "Enregistrer la progression",
+                "description": "À envoyer toutes les dix secondes de lecture.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Course"
+                    },
+                    {
+                        "$ref": "#/components/parameters/LessonKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "seconds": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 60,
+                                        "description": "Temps passé depuis le dernier envoi."
+                                    },
+                                    "position": {
+                                        "type": ["number", "null"],
+                                        "minimum": 0,
+                                        "description": "Position dans la vidéo."
+                                    },
+                                    "completed": {
+                                        "type": "boolean",
+                                        "description": "Marque la leçon comme terminée. Un quiz se termine en le réussissant."
+                                    }
+                                },
+                                "required": ["seconds"]
+                            },
+                            "example": {
+                                "seconds": 10,
+                                "position": 43.2
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "completed": {
+                                                    "type": "boolean"
+                                                },
+                                                "time_spent_s": {
+                                                    "type": "integer"
+                                                },
+                                                "video_position_s": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": ["completed", "time_spent_s", "video_position_s"]
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/409"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    }
+                }
+            }
+        },
+        "/me/evaluations": {
+            "get": {
+                "tags": ["Épreuves"],
+                "operationId": "listEvaluations",
+                "summary": "Mes épreuves",
+                "parameters": [
+                    {
+                        "name": "filter[state]",
+                        "in": "query",
+                        "description": "Où j'en suis.",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["open", "upcoming", "in_progress", "locked", "awaiting", "graded", "missed"]
+                        }
+                    },
+                    {
+                        "name": "filter[course]",
+                        "in": "query",
+                        "description": "Identifiant lisible du cours.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Evaluation"
+                                            }
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    }
+                }
+            }
+        },
+        "/evaluations/{evaluation}/attempts": {
+            "post": {
+                "tags": ["Épreuves"],
+                "operationId": "startAttempt",
+                "summary": "Commencer, ou retrouver sa copie",
+                "description": "403 avec `reason` : `upcoming`, `closed`, `prerequisites`, `not_enrolled` ou `no_attempt_left`.",
+                "parameters": [
+                    {
+                        "name": "evaluation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Copie créée, le temps commence.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Attempt"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Copie déjà commencée : la minuterie n'est pas remise à zéro.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Attempt"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    }
+                }
+            }
+        },
+        "/attempts/{attempt}": {
+            "get": {
+                "tags": ["Épreuves"],
+                "operationId": "getAttempt",
+                "summary": "État exact d'une copie",
+                "description": "À appeler au retour d'une coupure.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Attempt"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Attempt"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    }
+                }
+            }
+        },
+        "/attempts/{attempt}/answers": {
+            "put": {
+                "tags": ["Épreuves"],
+                "operationId": "saveAnswers",
+                "summary": "Enregistrer des réponses",
+                "description": "Renvoyer deux fois le même lot est sans effet. 409 `deadline_passed` : le temps est écoulé.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Attempt"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "answers": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/Answer"
+                                        },
+                                        "maxItems": 200
+                                    },
+                                    "offline": {
+                                        "type": "boolean",
+                                        "description": "Réponses gardées pendant une coupure."
+                                    },
+                                    "last_message_id": {
+                                        "type": "integer",
+                                        "description": "Dernière annonce reçue."
+                                    }
+                                },
+                                "required": ["answers"]
+                            },
+                            "example": {
+                                "answers": [
+                                    {
+                                        "question_id": 12,
+                                        "value": {
+                                            "choice": "b"
+                                        },
+                                        "seq": 3
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/Clock"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "saved": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "question_id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "seq": {
+                                                                        "type": "integer"
+                                                                    }
+                                                                },
+                                                                "required": ["question_id", "seq"]
+                                                            },
+                                                            "description": "Réponses reçues : à partir de ce `seq`, elles sont en sécurité sur le serveur."
+                                                        },
+                                                        "messages": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/components/schemas/Message"
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": ["saved", "messages"]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/409"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429"
+                    }
+                }
+            }
+        },
+        "/attempts/{attempt}/incidents": {
+            "post": {
+                "tags": ["Épreuves"],
+                "operationId": "reportIncident",
+                "summary": "Signaler un incident",
+                "description": "Sortie du plein écran, perte de focus… Un incident est un indice pour le jury, jamais une sanction.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Attempt"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "type": {
+                                        "type": "string"
+                                    },
+                                    "client_at": {
+                                        "type": ["string", "null"],
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": ["type"]
+                            },
+                            "example": {
+                                "type": "window_blur"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Clock"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429"
+                    }
+                }
+            }
+        },
+        "/attempts/{attempt}/submission": {
+            "post": {
+                "tags": ["Épreuves"],
+                "operationId": "submitAttempt",
+                "summary": "Remettre sa copie",
+                "description": "Définitif. Remettre deux fois est sans effet.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Attempt"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Clock"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429"
+                    }
+                }
+            }
+        },
+        "/me/grades": {
+            "get": {
+                "tags": ["Notes et certificats"],
+                "operationId": "listGrades",
+                "summary": "Mes notes publiées",
+                "parameters": [
+                    {
+                        "name": "filter[course]",
+                        "in": "query",
+                        "description": "Identifiant lisible du cours.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Tri : `published_at`, `value`. Un `-` devant inverse l'ordre, une virgule ajoute un second critère.",
+                        "schema": {
+                            "type": "string",
+                            "default": "-published_at",
+                            "examples": ["-published_at"]
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/Page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PerPage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["data", "links", "meta"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Grade"
+                                            }
+                                        },
+                                        "links": {
+                                            "$ref": "#/components/schemas/PageLinks"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PageMeta"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    }
+                }
+            }
+        },
+        "/me/certificates": {
+            "get": {
+                "tags": ["Notes et certificats"],
+                "operationId": "listCertificates",
+                "summary": "Mes certificats",
+                "parameters": [
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Tri : `issued_at`. Un `-` devant inverse l'ordre, une virgule ajoute un second critère.",
+                        "schema": {
+                            "type": "string",
+                            "default": "-issued_at",
+                            "examples": ["-issued_at"]
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/Page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PerPage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["data", "links", "meta"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Certificate"
+                                            }
+                                        },
+                                        "links": {
+                                            "$ref": "#/components/schemas/PageLinks"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PageMeta"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    }
+                }
+            }
+        },
+        "/certificates/{token}": {
+            "get": {
+                "tags": ["Notes et certificats"],
+                "operationId": "verifyCertificate",
+                "summary": "Vérifier un certificat",
+                "description": "Public, 30 essais par minute.",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "description": "Jeton à la fin de l'adresse du QR code.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Verification"
+                                        }
+                                    },
+                                    "required": ["data"]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/courses/{course}/learners": {
+            "get": {
+                "tags": ["Formateur"],
+                "operationId": "listLearners",
+                "summary": "Apprenants d'un cours",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Course"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Search"
+                    },
+                    {
+                        "name": "filter[group]",
+                        "in": "query",
+                        "description": "Un de mes groupes.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "filter[status]",
+                        "in": "query",
+                        "description": "État de l'inscription.",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["active", "waitlisted", "completed", "cancelled"]
+                        }
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "Tri : `name`, `progress`, `last_activity_at`. Un `-` devant inverse l'ordre, une virgule ajoute un second critère.",
+                        "schema": {
+                            "type": "string",
+                            "default": "name",
+                            "examples": ["name"]
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/Page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PerPage"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Réponse",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["data", "links", "meta"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Enrollment"
+                                            }
+                                        },
+                                        "links": {
+                                            "$ref": "#/components/schemas/PageLinks"
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PageMeta"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/422"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "jeton": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "`Authorization: Bearer edu_…`, obtenu avec `POST /auth/token`."
+            }
+        },
+        "parameters": {
+            "Course": {
+                "name": "course",
+                "in": "path",
+                "required": true,
+                "description": "Identifiant lisible du cours.",
+                "schema": {
+                    "type": "string",
+                    "examples": ["bases-de-donnees-relationnelles"]
+                }
+            },
+            "LessonKey": {
+                "name": "key",
+                "in": "path",
+                "required": true,
+                "description": "Clé de la leçon, la même d'une version du cours à l'autre.",
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            },
+            "Attempt": {
+                "name": "attempt",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "integer"
+                }
+            },
+            "Page": {
+                "name": "page",
+                "in": "query",
+                "description": "Page demandée.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 1
+                }
+            },
+            "PerPage": {
+                "name": "per_page",
+                "in": "query",
+                "description": "Éléments par page.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20
+                }
+            },
+            "Search": {
+                "name": "search",
+                "in": "query",
+                "description": "Mots cherchés.",
+                "schema": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
+        "responses": {
+            "401": {
+                "description": "Jeton absent, inconnu ou expiré.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        },
+                        "example": {
+                            "type": "https://eduflow.test/problems/unauthenticated",
+                            "title": "Jeton absent, inconnu ou expiré.",
+                            "status": 401,
+                            "reason": "unauthenticated"
+                        }
+                    }
+                }
+            },
+            "402": {
+                "description": "Cours payant.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        },
+                        "example": {
+                            "type": "https://eduflow.test/problems/payment_required",
+                            "title": "Cours payant.",
+                            "status": 402,
+                            "reason": "payment_required"
+                        }
+                    }
+                }
+            },
+            "403": {
+                "description": "Action interdite à ce compte, ou épreuve fermée.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        },
+                        "example": {
+                            "type": "https://eduflow.test/problems/forbidden",
+                            "title": "Action interdite à ce compte, ou épreuve fermée.",
+                            "status": 403,
+                            "reason": "forbidden"
+                        }
+                    }
+                }
+            },
+            "404": {
+                "description": "Ressource introuvable ou invisible pour ce compte.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        },
+                        "example": {
+                            "type": "https://eduflow.test/problems/not_found",
+                            "title": "Ressource introuvable ou invisible pour ce compte.",
+                            "status": 404,
+                            "reason": "not_found"
+                        }
+                    }
+                }
+            },
+            "409": {
+                "description": "L'état de la ressource ne le permet pas.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        },
+                        "example": {
+                            "type": "https://eduflow.test/problems/conflict",
+                            "title": "L'état de la ressource ne le permet pas.",
+                            "status": 409,
+                            "reason": "conflict"
+                        }
+                    }
+                }
+            },
+            "422": {
+                "description": "Données non valables, détaillées dans `errors`.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        },
+                        "example": {
+                            "type": "https://eduflow.test/problems/validation",
+                            "title": "Données non valables, détaillées dans `errors`.",
+                            "status": 422,
+                            "reason": "validation",
+                            "errors": {
+                                "email": ["Le champ adresse e-mail est obligatoire."]
+                            }
+                        }
+                    }
+                }
+            },
+            "429": {
+                "description": "Trop de requêtes.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        },
+                        "example": {
+                            "type": "https://eduflow.test/problems/too_many_requests",
+                            "title": "Trop de requêtes.",
+                            "status": 429,
+                            "reason": "too_many_requests"
+                        }
+                    }
+                },
+                "headers": {
+                    "Retry-After": {
+                        "description": "Secondes à attendre.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "Problem": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Phrase à afficher."
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Code stable : `forbidden`, `closed`, `deadline_passed`, `prerequisites`, `upcoming`…"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "required": ["type", "title", "status", "reason"]
+            },
+            "PageLinks": {
+                "type": "object",
+                "properties": {
+                    "first": {
+                        "type": ["string", "null"]
+                    },
+                    "last": {
+                        "type": ["string", "null"]
+                    },
+                    "prev": {
+                        "type": ["string", "null"]
+                    },
+                    "next": {
+                        "type": ["string", "null"]
+                    }
+                },
+                "required": ["first", "last", "prev", "next"]
+            },
+            "PageMeta": {
+                "type": "object",
+                "properties": {
+                    "current_page": {
+                        "type": "integer"
+                    },
+                    "last_page": {
+                        "type": "integer"
+                    },
+                    "per_page": {
+                        "type": "integer"
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "from": {
+                        "type": ["integer", "null"]
+                    },
+                    "to": {
+                        "type": ["integer", "null"]
+                    }
+                },
+                "required": ["current_page", "last_page", "per_page", "total"]
+            },
+            "Tokens": {
+                "type": "object",
+                "properties": {
+                    "token_type": {
+                        "type": "string",
+                        "const": "Bearer"
+                    },
+                    "access_token": {
+                        "type": "string",
+                        "examples": ["edu_1|kX3…"]
+                    },
+                    "expires_in": {
+                        "type": "integer",
+                        "description": "Secondes.",
+                        "examples": [3600]
+                    },
+                    "refresh_token": {
+                        "type": "string"
+                    }
+                },
+                "required": ["token_type", "access_token", "expires_in", "refresh_token"]
+            },
+            "User": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "registration_number": {
+                        "type": ["string", "null"]
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": ["fr", "ar", "en"]
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": ["learner", "trainer", "manager", "proctor", "admin"]
+                        }
+                    },
+                    "institution": {
+                        "type": ["object", "null"],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "city": {
+                                "type": ["string", "null"]
+                            }
+                        },
+                        "required": ["id", "name", "city"]
+                    },
+                    "extra_time_percent": {
+                        "type": "integer",
+                        "description": "Temps additionnel accordé pour les épreuves."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "registration_number",
+                    "locale",
+                    "roles",
+                    "institution",
+                    "extra_time_percent"
+                ]
+            },
+            "Course": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": ["string", "null"]
+                    },
+                    "subject": {
+                        "type": ["string", "null"]
+                    },
+                    "hours": {
+                        "type": "integer"
+                    },
+                    "price_cents": {
+                        "type": "integer",
+                        "description": "0 : gratuit."
+                    },
+                    "currency": {
+                        "type": "string",
+                        "const": "MAD"
+                    },
+                    "trainer": {
+                        "type": "string"
+                    },
+                    "institution": {
+                        "type": "string"
+                    },
+                    "seats_left": {
+                        "type": ["integer", "null"],
+                        "description": "Null : sans limite. Seulement sur la fiche du cours."
+                    },
+                    "modules": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": {
+                                    "type": "string"
+                                },
+                                "lessons": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "title": {
+                                                "type": "string"
+                                            },
+                                            "type": {
+                                                "$ref": "#/components/schemas/LessonType"
+                                            },
+                                            "duration_min": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": ["title", "type", "duration_min"]
+                                    }
+                                }
+                            },
+                            "required": ["title", "lessons"]
+                        },
+                        "description": "Seulement sur la fiche du cours."
+                    }
+                },
+                "required": ["slug", "code", "title", "hours", "price_cents", "currency"]
+            },
+            "LessonType": {
+                "type": "string",
+                "enum": ["text", "video", "document", "quiz"]
+            },
+            "Enrollment": {
+                "type": "object",
+                "properties": {
+                    "course": {
+                        "$ref": "#/components/schemas/Course"
+                    },
+                    "learner": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "email": {
+                                "type": "string",
+                                "format": "email"
+                            },
+                            "registration_number": {
+                                "type": ["string", "null"]
+                            }
+                        },
+                        "required": ["id", "name", "email", "registration_number"]
+                    },
+                    "group": {
+                        "type": ["object", "null"],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["id", "name"]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["active", "waitlisted", "completed", "cancelled"]
+                    },
+                    "progress_percent": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "waitlist_position": {
+                        "type": ["integer", "null"]
+                    },
+                    "last_activity_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    },
+                    "completed_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    },
+                    "ends_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    }
+                },
+                "required": ["status", "progress_percent"]
+            },
+            "Outline": {
+                "type": "object",
+                "properties": {
+                    "progress_percent": {
+                        "type": "integer"
+                    },
+                    "next": {
+                        "type": ["object", "null"],
+                        "properties": {
+                            "key": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "title": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["key", "title"]
+                    },
+                    "modules": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "lessons": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "key": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "title": {
+                                                "type": "string"
+                                            },
+                                            "type": {
+                                                "$ref": "#/components/schemas/LessonType"
+                                            },
+                                            "duration_min": {
+                                                "type": "integer"
+                                            },
+                                            "is_required": {
+                                                "type": "boolean"
+                                            },
+                                            "completed": {
+                                                "type": "boolean"
+                                            },
+                                            "started": {
+                                                "type": "boolean"
+                                            },
+                                            "unlocked": {
+                                                "type": "boolean"
+                                            },
+                                            "lock": {
+                                                "type": ["object", "null"],
+                                                "description": "Prérequis encore à remplir, en arbre `all`, `any`."
+                                            }
+                                        },
+                                        "required": [
+                                            "key",
+                                            "title",
+                                            "type",
+                                            "duration_min",
+                                            "is_required",
+                                            "completed",
+                                            "started",
+                                            "unlocked",
+                                            "lock"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": ["key", "title", "lessons"]
+                        }
+                    }
+                },
+                "required": ["progress_percent", "next", "modules"]
+            },
+            "Lesson": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/LessonType"
+                    },
+                    "duration_min": {
+                        "type": "integer"
+                    },
+                    "content": {
+                        "type": ["object", "null"],
+                        "description": "Document TipTap (ProseMirror)."
+                    },
+                    "evaluation_id": {
+                        "type": ["integer", "null"]
+                    },
+                    "completed": {
+                        "type": "boolean"
+                    },
+                    "video_position_s": {
+                        "type": "number",
+                        "description": "Seconde où reprendre la vidéo."
+                    },
+                    "media": {
+                        "type": ["object", "null"],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "kind": {
+                                "type": "string",
+                                "enum": ["video", "document"]
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "duration_s": {
+                                "type": ["integer", "null"]
+                            },
+                            "captions": {
+                                "type": ["string", "null"],
+                                "description": "WebVTT."
+                            },
+                            "credit": {
+                                "type": ["string", "null"]
+                            },
+                            "license": {
+                                "type": "string"
+                            },
+                            "url": {
+                                "type": "string",
+                                "description": "Adresse signée, valable trois heures."
+                            },
+                            "stream_url": {
+                                "type": ["string", "null"],
+                                "description": "Liste HLS, une fois les qualités prêtes."
+                            },
+                            "is_protected": {
+                                "type": "boolean"
+                            },
+                            "chapters": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "at_seconds": {
+                                            "type": "integer"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": ["at_seconds", "title"]
+                                }
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "kind",
+                            "title",
+                            "duration_s",
+                            "captions",
+                            "credit",
+                            "license",
+                            "url",
+                            "stream_url",
+                            "is_protected",
+                            "chapters"
+                        ]
+                    }
+                },
+                "required": [
+                    "key",
+                    "title",
+                    "type",
+                    "duration_min",
+                    "content",
+                    "evaluation_id",
+                    "completed",
+                    "video_position_s",
+                    "media"
+                ]
+            },
+            "Evaluation": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": ["quiz", "assignment", "exam"]
+                    },
+                    "kind_label": {
+                        "type": "string"
+                    },
+                    "course": {
+                        "type": "object",
+                        "properties": {
+                            "title": {
+                                "type": "string"
+                            },
+                            "slug": {
+                                "type": "string"
+                            },
+                            "cover": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["title", "slug", "cover"]
+                    },
+                    "opens_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    },
+                    "closes_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    },
+                    "duration_min": {
+                        "type": ["integer", "null"]
+                    },
+                    "questions": {
+                        "type": "integer"
+                    },
+                    "secure_mode": {
+                        "type": "boolean"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": ["open", "upcoming", "in_progress", "locked", "awaiting", "graded", "missed"]
+                    },
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "max_attempts": {
+                        "type": ["integer", "null"]
+                    },
+                    "last_attempt_id": {
+                        "type": ["integer", "null"]
+                    },
+                    "score": {
+                        "type": ["number", "null"],
+                        "description": "Sur 20. Celle d'un examen reste nulle jusqu'à sa publication."
+                    }
+                },
+                "required": ["id", "title", "kind", "state", "questions", "attempts"]
+            },
+            "Clock": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": ["in_progress", "submitted", "graded"]
+                    },
+                    "server_now": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Heure du serveur, à la milliseconde : calez votre minuterie dessus."
+                    },
+                    "deadline_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    }
+                },
+                "required": ["status", "server_now", "deadline_at"]
+            },
+            "Answer": {
+                "type": "object",
+                "properties": {
+                    "question_id": {
+                        "type": "integer"
+                    },
+                    "value": {
+                        "type": ["object", "null"],
+                        "description": "Selon le type : `{\"choice\":\"a\"}`, `{\"choices\":[\"a\",\"c\"]}`, `{\"value\":true}`, `{\"blanks\":{\"1\":\"SELECT\"}}`, `{\"pairs\":{\"g1\":\"d2\"}}`, `{\"text\":\"…\"}` ou `{\"code\":\"…\"}`."
+                    },
+                    "seq": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Compteur du client, plus grand à chaque changement de la même réponse."
+                    }
+                },
+                "required": ["question_id", "value", "seq"]
+            },
+            "Message": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "body": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": ["id", "body", "created_at"]
+            },
+            "Question": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "position": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": ["single", "multiple", "true_false", "cloze", "matching", "open", "code", "file"]
+                    },
+                    "type_label": {
+                        "type": "string"
+                    },
+                    "points": {
+                        "type": "number"
+                    },
+                    "statement": {
+                        "type": "string"
+                    },
+                    "options": {
+                        "type": ["object", "null"]
+                    }
+                },
+                "required": ["id", "position", "type", "points", "statement"]
+            },
+            "Attempt": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/Clock"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "evaluation": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    },
+                                    "kind": {
+                                        "type": "string"
+                                    },
+                                    "instructions": {
+                                        "type": ["string", "null"]
+                                    }
+                                },
+                                "required": ["id", "title", "kind", "instructions"]
+                            },
+                            "room": {
+                                "type": ["string", "null"]
+                            },
+                            "seat": {
+                                "type": ["integer", "null"]
+                            },
+                            "started_at": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "submitted_at": {
+                                "type": ["string", "null"],
+                                "format": "date-time"
+                            },
+                            "answers": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Answer"
+                                }
+                            },
+                            "messages": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Message"
+                                },
+                                "description": "Annonces du surveillant."
+                            },
+                            "questions": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/Question"
+                                },
+                                "description": "Sans le corrigé. Vide une fois la copie remise."
+                            }
+                        },
+                        "required": ["id", "evaluation", "started_at", "answers", "questions"]
+                    }
+                ]
+            },
+            "Grade": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "course": {
+                        "type": "object",
+                        "properties": {
+                            "slug": {
+                                "type": "string"
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "code": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["slug", "title", "code"]
+                    },
+                    "evaluation": {
+                        "type": ["object", "null"],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "title": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["id", "title"],
+                        "description": "Null : note finale du cours."
+                    },
+                    "value": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 20
+                    },
+                    "published_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "rectifications": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "old_value": {
+                                    "type": "number"
+                                },
+                                "new_value": {
+                                    "type": "number"
+                                },
+                                "reason": {
+                                    "type": "string"
+                                },
+                                "at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                }
+                            },
+                            "required": ["old_value", "new_value", "reason", "at"]
+                        }
+                    }
+                },
+                "required": ["id", "course", "evaluation", "value", "published_at", "rectifications"]
+            },
+            "Certificate": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["valid", "revoked"]
+                    },
+                    "issued_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "data": {
+                        "type": "object",
+                        "description": "Contenu signé : titulaire, cours, établissement, dates."
+                    },
+                    "verification_url": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "revoked_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    },
+                    "revocation_reason": {
+                        "type": ["string", "null"]
+                    }
+                },
+                "required": ["number", "status", "issued_at", "data", "verification_url"]
+            },
+            "Verification": {
+                "type": "object",
+                "properties": {
+                    "verdict": {
+                        "type": "string",
+                        "enum": ["valid", "revoked", "invalid"],
+                        "description": "Un jeton inconnu et un certificat falsifié donnent tous deux `invalid`."
+                    },
+                    "certificate": {
+                        "$ref": "#/components/schemas/Certificate"
+                    }
+                },
+                "required": ["verdict"]
+            }
+        }
+    }
+}

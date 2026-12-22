@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Public\ApiDocsController;
 use App\Http\Controllers\Public\CatalogController;
 use App\Http\Controllers\Public\CheckoutController;
 use App\Http\Controllers\Public\HomeController;
@@ -20,6 +21,7 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('catalog', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('catalog/{course}', [CatalogController::class, 'show'])->name('catalog.show');
 Route::put('locale', LocaleController::class)->name('locale.update');
+Route::get('api/docs', ApiDocsController::class)->name('docs.api');
 
 // Vérification d'un certificat, limitée en débit contre l'énumération (§8).
 Route::middleware('throttle:verify')->group(function () {

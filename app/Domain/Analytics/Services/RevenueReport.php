@@ -42,7 +42,11 @@ final class RevenueReport
         }, range(0, $weeks - 1));
     }
 
-    /** Ventes par cours ou offre, de la plus rentable à la moins rentable. @return Collection<int, array<string, mixed>> */
+    /**
+     * Ventes par cours ou offre, de la plus rentable à la moins rentable.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
     public function perItem(): Collection
     {
         return $this->paid()->selectRaw('label, count(*) as sales, sum(total_cents) as cents')

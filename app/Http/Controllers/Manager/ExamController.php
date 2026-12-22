@@ -85,7 +85,11 @@ class ExamController extends Controller
         return back();
     }
 
-    /** Ceux qui peuvent surveiller : les surveillants et les formateurs de l'établissement. @return Builder<User> */
+    /**
+     * Ceux qui peuvent surveiller : les surveillants et les formateurs de l'établissement.
+     *
+     * @return Builder<User>
+     */
     private function staff(): Builder
     {
         return User::role([Role::Proctor, Role::Trainer])
@@ -93,7 +97,11 @@ class ExamController extends Controller
             ->where('is_active', true);
     }
 
-    /** Un surveillant ne peut pas être dans deux épreuves en même temps. @param Collection<int, int> $proctors */
+    /**
+     * Un surveillant ne peut pas être dans deux épreuves en même temps.
+     *
+     * @param  Collection<int, int>  $proctors
+     */
     private function assertProctorsAreFree(Evaluation $evaluation, Collection $proctors, CarbonImmutable $opensAt, CarbonImmutable $closesAt): void
     {
         $busy = ExamRoom::whereIn('proctor_id', $proctors)

@@ -19,7 +19,11 @@ final class GradingQueue
 {
     public function __construct(private readonly SubmitCorrection $corrections) {}
 
-    /** Une ligne par évaluation où ce correcteur a du travail. @return Collection<int, array<string, mixed>> */
+    /**
+     * Une ligne par évaluation où ce correcteur a du travail.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
     public function for(User $grader): Collection
     {
         return Evaluation::whereIn('course_id', Course::taughtBy($grader)->select('id'))

@@ -83,7 +83,7 @@ class EvaluationController extends Controller
         }
 
         $evaluation->update($this->validated($request, $course, $evaluation));
-        ActivityLog::record('evaluation.updated', $evaluation, array_keys($evaluation->getChanges()));
+        ActivityLog::record('evaluation.updated', $evaluation, ['changed' => array_keys($evaluation->getChanges())]);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Évaluation enregistrée.')]);
 
         return back();

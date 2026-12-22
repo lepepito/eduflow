@@ -10,9 +10,17 @@ interface Condition
 {
     public function isSatisfiedBy(LearnerFacts $facts): bool;
 
-    /** Arbre lisible par l'interface : ce qui est fait et ce qui manque. @return array<string, mixed> */
+    /**
+     * Arbre lisible par l'interface : ce qui est fait et ce qui manque.
+     *
+     * @return array<string, mixed>
+     */
     public function explain(LearnerFacts $facts, RuleLabels $labels): array;
 
-    /** Feuilles de l'arbre, pour contrôler les références à la publication. @return list<Condition> */
+    /**
+     * Feuilles de l'arbre, pour contrôler les références à la publication.
+     *
+     * @return list<Condition>
+     */
     public function leaves(): array;
 }

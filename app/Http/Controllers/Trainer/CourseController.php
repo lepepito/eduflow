@@ -88,7 +88,7 @@ class CourseController extends Controller
         ]);
 
         $course->update($data);
-        ActivityLog::record('course.updated', $course, array_keys($course->getChanges()));
+        ActivityLog::record('course.updated', $course, ['changed' => array_keys($course->getChanges())]);
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Réglages enregistrés.')]);
 
         return back();
@@ -123,7 +123,11 @@ class CourseController extends Controller
         return back();
     }
 
-    /** En-tête commun aux pages d'un cours. @return array<string, mixed> */
+    /**
+     * En-tête commun aux pages d'un cours.
+     *
+     * @return array<string, mixed>
+     */
     public static function header(Course $course): array
     {
         return [

@@ -18,7 +18,7 @@ use Carbon\CarbonInterface;
  */
 final class DatabaseLearnerFacts implements LearnerFacts
 {
-    /** @var array<string, true>|null */
+    /** @var array<string, bool>|null */
     private ?array $completed = null;
 
     /** @var array<int, float>|null */

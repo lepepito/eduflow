@@ -78,7 +78,7 @@ final class QuestionBuilder
         // Ordre stable mais mélangé : la bonne réponse n'est pas toujours la première dans la banque.
         usort($texts, fn ($a, $b) => crc32($statement.$a) <=> crc32($statement.$b));
         $choices = array_map(fn ($text, $i) => ['id' => chr(97 + $i), 'text' => $text], $texts, array_keys($texts));
-        $correct = array_values(array_column(array_filter($choices, fn ($c) => in_array($c['text'], $right, true)), 'id'));
+        $correct = array_column(array_filter($choices, fn ($c) => in_array($c['text'], $right, true)), 'id');
 
         return self::question($type, $theme, $difficulty, $statement, ['choices' => $choices], $type === QuestionType::Single ? ['choice' => $correct[0]] : ['choices' => $correct], $why);
     }

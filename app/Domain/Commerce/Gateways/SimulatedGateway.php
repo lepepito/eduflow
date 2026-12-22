@@ -34,7 +34,11 @@ final class SimulatedGateway implements PaymentGateway
         );
     }
 
-    /** Ce que la banque enverrait après le choix fait sur la page de paiement. @return array{0: string, 1: string} */
+    /**
+     * Ce que la banque enverrait après le choix fait sur la page de paiement.
+     *
+     * @return array{0: string, 1: string}
+     */
     public function simulateNotification(Order $order, bool $accepted): array
     {
         $body = (string) json_encode([

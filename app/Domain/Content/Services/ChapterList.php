@@ -2,6 +2,8 @@
 
 namespace App\Domain\Content\Services;
 
+use App\Domain\Content\Models\VideoChapter;
+
 /** Chapitres d'une vidéo écrits comme on les note : une ligne par chapitre, « 1:25 Titre » (B4). */
 final class ChapterList
 {
@@ -21,15 +23,15 @@ final class ChapterList
         return $chapters;
     }
 
-    /** @param iterable<array{at_seconds: int, title: string}> $chapters */
+    /** @param iterable<VideoChapter> $chapters */
     public static function format(iterable $chapters): string
     {
         $lines = [];
 
         foreach ($chapters as $chapter) {
-            $seconds = $chapter['at_seconds'];
+            $seconds = $chapter->at_seconds;
             $lines[] = ($seconds >= 3600 ? intdiv($seconds, 3600).':'.sprintf('%02d', intdiv($seconds % 3600, 60)) : intdiv($seconds, 60))
-                .sprintf(':%02d ', $seconds % 60).$chapter['title'];
+                .sprintf(':%02d ', $seconds % 60).$chapter->title;
         }
 
         return implode("\n", $lines);

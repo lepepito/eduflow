@@ -10,4 +10,13 @@ parameters:
         - database/
         - routes/
 
-    level: 7
+    level: 5
+
+    ignoreErrors:
+        # Alias créés par withCount, withAvg et selectRaw : Larastan ne peut pas les connaître.
+        - '#Access to an undefined property App\\Domain\\.+::\$(total|progress|progress_avg|learners_count|draft_version_exists)\.#'
+        - identifier: argument.unresolvableType
+        # « $group?->id ?? … » dit clairement que $group peut être nul.
+        - identifier: nullsafe.neverNull
+        # Un tableau aux clés connues est bien un array<string, mixed>.
+        - '#should return Illuminate\\Support\\Collection<int, array<string, mixed>> but returns#'

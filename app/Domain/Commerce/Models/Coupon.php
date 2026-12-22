@@ -3,6 +3,7 @@
 namespace App\Domain\Commerce\Models;
 
 use App\Support\Tenancy\BelongsToInstitution;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $percent_off
  * @property int|null $max_uses
  * @property int $used_count
+ * @property CarbonImmutable|null $expires_at
  */
 #[Unguarded]
 class Coupon extends Model

@@ -18,7 +18,11 @@ final class CopyPresenter
             ->all();
     }
 
-    /** Copie corrigée : réponse donnée, corrigé, note et commentaires. @return list<array<string, mixed>> */
+    /**
+     * Copie corrigée : réponse donnée, corrigé, note et commentaires.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function withCorrection(Attempt $attempt): array
     {
         $answers = $attempt->answers()->get()->keyBy('question_id');

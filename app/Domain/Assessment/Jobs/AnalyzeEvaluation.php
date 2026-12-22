@@ -96,7 +96,7 @@ class AnalyzeEvaluation implements ShouldQueue
     }
 
     /**
-     * @param  Collection<string, true>  $known  signalements déjà traités par le jury
+     * @param  Collection<string, bool>  $known  signalements déjà traités par le jury
      * @param  array<string, mixed>  $details
      */
     private function flag(Collection $known, int $a, int $b, string $method, float $score, array $details): void
@@ -113,7 +113,11 @@ class AnalyzeEvaluation implements ShouldQueue
         }
     }
 
-    /** L'ordre des cases cochées ne compte pas. @param array<string, mixed> $value */
+    /**
+     * L'ordre des cases cochées ne compte pas.
+     *
+     * @param  array<string, mixed>  $value
+     */
     private function fingerprint(array $value): string
     {
         array_walk($value, function (&$part): void {

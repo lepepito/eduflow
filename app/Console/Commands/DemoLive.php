@@ -126,7 +126,11 @@ class DemoLive extends Command
         return $users->where('email', '!=', 'apprenant@eduflow.test')->where('email', 'like', '%@eduflow.test');
     }
 
-    /** Les copies ouvertes des candidats fictifs. @return Collection<int, Attempt> */
+    /**
+     * Les copies ouvertes des candidats fictifs.
+     *
+     * @return Collection<int, Attempt>
+     */
     private function candidates(): Collection
     {
         return Attempt::where('status', AttemptStatus::InProgress)

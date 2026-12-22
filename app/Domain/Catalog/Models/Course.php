@@ -85,13 +85,21 @@ class Course extends Model
         return $this->hasMany(CourseVersion::class)->orderByDesc('number');
     }
 
-    /** Version suivie par les apprenants. @return BelongsTo<CourseVersion, $this> */
+    /**
+     * Version suivie par les apprenants.
+     *
+     * @return BelongsTo<CourseVersion, $this>
+     */
     public function currentVersion(): BelongsTo
     {
         return $this->belongsTo(CourseVersion::class, 'current_version_id');
     }
 
-    /** Version en préparation, s'il y en a une. @return HasOne<CourseVersion, $this> */
+    /**
+     * Version en préparation, s'il y en a une.
+     *
+     * @return HasOne<CourseVersion, $this>
+     */
     public function draftVersion(): HasOne
     {
         return $this->hasOne(CourseVersion::class)->where('status', VersionStatus::Draft);

@@ -85,7 +85,11 @@ class EvaluationController extends Controller
         ]);
     }
 
-    /** Évaluations des cours suivis, avec l'état propre à l'apprenant. @return Collection<int, array<string, mixed>> */
+    /**
+     * Évaluations des cours suivis, avec l'état propre à l'apprenant.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
     public function list(User $user, ?Course $course = null): Collection
     {
         $courseIds = $course !== null ? [$course->id] : $user->enrollments()->active()->pluck('course_id');

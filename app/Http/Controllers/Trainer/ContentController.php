@@ -134,7 +134,11 @@ class ContentController extends Controller
         }
     }
 
-    /** Leçons et évaluations qu'une condition peut citer. @return array<string, mixed> */
+    /**
+     * Leçons et évaluations qu'une condition peut citer.
+     *
+     * @return array<string, mixed>
+     */
     public static function references(Course $course, CourseVersion $version): array
     {
         return [

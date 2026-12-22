@@ -18,10 +18,11 @@ final class AttemptDeadlineChanged implements ShouldBroadcastNow, ShouldRescue
     /** @return list<PrivateChannel> */
     public function broadcastOn(): array
     {
-        return array_values(array_filter([
-            new PrivateChannel("attempt.{$this->attempt->id}"),
-            $this->attempt->room_id ? new PrivateChannel("proctor.room.{$this->attempt->room_id}") : null,
-        ]));
+        $candidate = new PrivateChannel("attempt.{$this->attempt->id}");
+
+        return $this->attempt->room_id === null
+            ? [$candidate]
+            : [$candidate, new PrivateChannel("proctor.room.{$this->attempt->room_id}")];
     }
 
     public function broadcastAs(): string

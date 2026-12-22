@@ -15,7 +15,11 @@ class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
 
-    /** Données partagées par toutes les pages. @return array<string, mixed> */
+    /**
+     * Données partagées par toutes les pages.
+     *
+     * @return array<string, mixed>
+     */
     public function share(Request $request): array
     {
         return [

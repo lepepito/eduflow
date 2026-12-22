@@ -148,7 +148,11 @@ class AttemptController extends Controller
         ];
     }
 
-    /** Le navigateur ne compte jamais avec sa propre horloge : il part de celle-ci (C3). @return array<string, mixed> */
+    /**
+     * Le navigateur ne compte jamais avec sa propre horloge : il part de celle-ci (C3).
+     *
+     * @return array<string, mixed>
+     */
     private function clock(Attempt $attempt): array
     {
         return [

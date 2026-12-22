@@ -6,6 +6,7 @@ use App\Domain\Catalog\Models\Course;
 use App\Domain\Commerce\Enums\OrderStatus;
 use App\Models\User;
 use App\Support\Tenancy\BelongsToInstitution;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $discount_cents
  * @property int $total_cents
  * @property OrderStatus $status
+ * @property CarbonImmutable|null $paid_at
  */
 #[Unguarded]
 class Order extends Model

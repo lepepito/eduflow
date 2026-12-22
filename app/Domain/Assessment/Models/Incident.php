@@ -3,6 +3,7 @@
 namespace App\Domain\Assessment\Models;
 
 use App\Domain\Assessment\Enums\IncidentType;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property IncidentType $type
  * @property array<string, mixed>|null $details
+ * @property CarbonImmutable $created_at
  */
 #[Unguarded]
 class Incident extends Model

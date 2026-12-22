@@ -1,0 +1,101 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+        tags: ['v*']
+    pull_request:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    tests:
+        name: Style, types et tests
+        runs-on: ubuntu-latest
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_DATABASE: eduflow
+                    MYSQL_ROOT_PASSWORD: secret
+                ports: ['3306:3306']
+                options: --health-cmd="mysqladmin ping -psecret" --health-interval=5s --health-retries=20
+        steps:
+            - uses: actions/checkout@v7
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  coverage: none
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: composer install --no-interaction --prefer-dist
+            - run: npm ci
+            - run: cp .env.example .env && php artisan key:generate
+            - run: php artisan wayfinder:generate --with-form
+            - run: composer run check
+            - name: Mêmes tests sur MySQL 8
+              run: vendor/bin/pest
+              env:
+                  DB_CONNECTION: mysql
+                  DB_DATABASE: eduflow
+                  DB_USERNAME: root
+                  DB_PASSWORD: secret
+
+    navigateur:
+        name: Parcours dans Chrome
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  coverage: none
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: composer install --no-interaction --prefer-dist
+            - run: npm ci
+            - run: cp .env.example .env && php artisan key:generate
+            - run: composer run e2e
+            - uses: actions/upload-artifact@v7
+              if: failure()
+              with:
+                  name: parcours
+                  path: .playwright/results
+
+    image:
+        name: Images Docker
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - uses: actions/checkout@v7
+            - name: Créer une clé d'application
+              run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+            - run: docker compose build
+            - name: Démarrer et charger la démonstration
+              run: |
+                  docker compose up --detach --wait web queue videos scheduler
+                  docker compose run --rm app php artisan migrate:fresh --seed --force
+                  curl --fail --silent --show-error --retry 10 --retry-all-errors http://localhost:8000/login | grep -q EduFlow
+            - if: failure()
+              run: docker compose logs --tail 80
+            - name: Publier les images d'une version
+              if: startsWith(github.ref, 'refs/tags/v')
+              env:
+                  REGISTRY: ghcr.io/${{ github.repository }}
+              run: |
+                  echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+                  for role in app web; do
+                      docker tag "eduflow-$role" "$REGISTRY-$role:${{ github.ref_name }}"
+                      docker push "$REGISTRY-$role:${{ github.ref_name }}"
+                  done

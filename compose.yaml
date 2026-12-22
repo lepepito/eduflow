@@ -2,7 +2,11 @@
 # Données de démonstration : docker compose run --rm app php artisan migrate:fresh --seed --force
 
 x-app: &app
-    build: { context: ., target: app }
+    build: &build
+        context: .
+        target: app
+        args:
+            VITE_REVERB_APP_KEY: ${REVERB_APP_KEY:-eduflow-local-key}
     image: eduflow-app
     restart: unless-stopped
     environment: &environment
@@ -36,7 +40,7 @@ x-app: &app
 
 services:
     web:
-        build: { context: ., target: web }
+        build: { <<: *build, target: web }
         image: eduflow-web
         restart: unless-stopped
         ports: ['8000:80']

@@ -36,7 +36,7 @@ COPY --from=vendor /app/vendor ./vendor
 COPY . .
 COPY --from=assets /app/public/build ./public/build
 RUN composer dump-autoload --no-dev --optimize --no-scripts \
-    && mkdir -p storage/app/private storage/framework/{cache,sessions,views} storage/logs \
+    && mkdir -p storage/app/private storage/fonts storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     && chown -R www-data:www-data storage bootstrap/cache
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 ENTRYPOINT ["entrypoint"]

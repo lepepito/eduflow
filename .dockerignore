@@ -8,5 +8,6 @@ public/build
 storage/app
 storage/logs
 database/*.sqlite*
-docs
+docs/*
+!docs/openapi.json
 tests

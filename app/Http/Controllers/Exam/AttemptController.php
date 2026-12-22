@@ -106,7 +106,7 @@ class AttemptController extends Controller
             'owner_id' => $attempt->user_id,
             'kind' => 'submission',
             'title' => $file->getClientOriginalName(),
-            'path' => $file->store("submissions/{$attempt->id}", 'local'),
+            'path' => $file->store("submissions/{$attempt->id}"),
             'mime' => $file->getMimeType() ?? 'application/octet-stream',
             'size' => $file->getSize(),
         ]);

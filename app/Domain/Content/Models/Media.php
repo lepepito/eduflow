@@ -5,6 +5,7 @@ namespace App\Domain\Content\Models;
 use App\Domain\Catalog\Models\Lesson;
 use App\Domain\Content\Enums\License;
 use App\Domain\Content\Enums\StreamingStatus;
+use App\Domain\Content\Services\Workspace;
 use App\Models\User;
 use App\Support\Tenancy\BelongsToInstitution;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -46,6 +47,9 @@ class Media extends Model
 
     protected static function booted(): void
     {
+        // Chaque fichier retient son disque : on peut passer au stockage objets sans déplacer les anciens.
+        static::creating(fn (self $media) => $media->disk ??= Storage::getDefaultDriver());
+
         static::deleted(function (self $media): void {
             Storage::disk($media->disk)->delete($media->path);
             Storage::disk($media->disk)->deleteDirectory($media->streamFolder());
@@ -96,6 +100,22 @@ class Media extends Model
             'media' => $this->id,
             'user' => $for->id,
             ...($download ? ['download' => 1] : []),
+        ]);
+    }
+
+    /**
+     * Adresse directe chez le stockage objets, signée par lui et valable trois heures (§9).
+     * Null si le fichier est sur ce serveur : c'est alors l'application qui le sert.
+     */
+    public function directUrl(?string $path = null, ?string $downloadAs = null): ?string
+    {
+        if (Workspace::isLocal($this->disk)) {
+            return null;
+        }
+
+        return Storage::disk($this->disk)->temporaryUrl($path ?? $this->path, now()->addMinutes(180), [
+            'ResponseContentType' => $path === null ? $this->mime : 'video/mp4',
+            ...($downloadAs === null ? [] : ['ResponseContentDisposition' => "attachment; filename=\"{$downloadAs}\""]),
         ]);
     }
 

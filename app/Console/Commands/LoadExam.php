@@ -70,13 +70,13 @@ class LoadExam extends Command
         $this->components->task('Préparer les candidats', function () use (&$plan): void {
             $plan = $this->prepare();
         });
-        Storage::put('charge/plan.json', (string) json_encode($plan));
+        Storage::disk('local')->put('charge/plan.json', (string) json_encode($plan));
 
         $server = $this->option('url') ? null : $this->startServer($database);
 
         try {
             $result = Process::forever()->path(base_path())->run(
-                ['node', 'tests/Load/exam.mjs', ...array_map(Storage::path(...), ['charge/plan.json', 'charge/copies.ndjson', 'charge/rapport.json'])],
+                ['node', 'tests/Load/exam.mjs', ...array_map(Storage::disk('local')->path(...), ['charge/plan.json', 'charge/copies.ndjson', 'charge/rapport.json'])],
                 fn (string $type, string $output) => $this->output->write($output),
             );
         } finally {
@@ -229,7 +229,7 @@ class LoadExam extends Command
     {
         [$copies, $answers, $lost] = [0, 0, 0];
 
-        foreach (LazyCollection::make(fn () => yield from new SplFileObject(Storage::path('charge/copies.ndjson')))->filter(fn ($line) => trim($line) !== '')->chunk(200) as $lines) {
+        foreach (LazyCollection::make(fn () => yield from new SplFileObject(Storage::disk('local')->path('charge/copies.ndjson')))->filter(fn ($line) => trim($line) !== '')->chunk(200) as $lines) {
             $given = $lines->map(fn (string $line) => json_decode($line, true))->keyBy('attempt');
             $kept = Answer::whereIn('attempt_id', $given->keys())->get(['attempt_id', 'question_id', 'seq', 'value'])->groupBy('attempt_id');
 
@@ -251,9 +251,9 @@ class LoadExam extends Command
             'answers' => $answers,
             'lost_answers' => $lost,
             'moved_deadlines' => $this->movedDeadlines(),
-            ...Storage::json('charge/rapport.json') ?? [],
+            ...Storage::disk('local')->json('charge/rapport.json') ?? [],
         ];
-        Storage::put('charge/rapport.json', (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        Storage::disk('local')->put('charge/rapport.json', (string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         $this->show($report);
 
         return $lost === 0 && $copies === $report['candidates'] && $report['moved_deadlines'] === 0;
@@ -291,6 +291,6 @@ class LoadExam extends Command
         $this->components->twoColumnDetail('Écart de minuterie, au plus', "{$report['clock_drift_ms']['max']} ms");
         $this->components->twoColumnDetail('Débit moyen', "{$report['per_s']} appels par seconde");
         $this->components->twoColumnDetail('Échecs réseau ou serveur', $report['failures'] === [] ? 'aucun' : (string) json_encode($report['failures'], JSON_UNESCAPED_UNICODE));
-        $this->components->info('Rapport complet : '.Storage::path('charge/rapport.json'));
+        $this->components->info('Rapport complet : '.Storage::disk('local')->path('charge/rapport.json'));
     }
 }

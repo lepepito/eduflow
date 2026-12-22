@@ -5,9 +5,11 @@ namespace App\Domain\Content\Jobs;
 use App\Domain\Content\Enums\StreamingStatus;
 use App\Domain\Content\Models\Media;
 use App\Domain\Content\Services\Ffmpeg;
+use App\Domain\Content\Services\Workspace;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -41,21 +43,26 @@ class PrepareStreaming implements ShouldQueue
 
     public function handle(Ffmpeg $ffmpeg): void
     {
-        $disk = Storage::disk($this->media->disk);
-        $disk->makeDirectory($this->media->streamFolder());
+        $workspace = new Workspace;
         $last = 0;
 
-        $renditions = $ffmpeg->toHls(
-            $disk->path($this->media->path),
-            $disk->path($this->media->streamFolder()),
-            function (int $percent) use (&$last): void {
+        try {
+            $source = $workspace->read($this->media->disk, $this->media->path);
+            File::ensureDirectoryExists($workspace->path('hls'));
+            $renditions = $ffmpeg->toHls($source, $workspace->path('hls'), function (int $percent) use (&$last): void {
                 // Une écriture par pas de 2 %, pas à chaque image.
                 if ($percent >= $last + 2) {
                     $last = $percent;
                     $this->media->update(['streaming_percent' => $percent]);
                 }
-            },
-        );
+            });
+
+            foreach (File::files($workspace->path('hls')) as $file) {
+                $workspace->store("hls/{$file->getFilename()}", $this->media->disk, "{$this->media->streamFolder()}/{$file->getFilename()}");
+            }
+        } finally {
+            $workspace->clear();
+        }
 
         $this->media->update([
             'streaming' => StreamingStatus::Ready,

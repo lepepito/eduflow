@@ -60,7 +60,7 @@ final class IssueCertificate
 
             $contents = $this->pdf->render($certificate);
             $path = "certificates/{$certificate->token}.pdf";
-            Storage::disk('local')->put($path, $contents);
+            Storage::put($path, $contents);
             $certificate->update(['pdf_path' => $path, 'pdf_sha256' => hash('sha256', $contents)]);
 
             ActivityLog::record('certificate.issued', $certificate, ['number' => $number, 'learner' => $user->name]);

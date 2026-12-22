@@ -5,8 +5,10 @@ namespace App\Domain\Content\Actions;
 use App\Domain\Content\Jobs\PrepareStreaming;
 use App\Domain\Content\Models\Media;
 use App\Domain\Content\Models\Upload;
+use App\Domain\Content\Services\Workspace;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -48,7 +50,7 @@ final class ReceiveUpload
             throw ValidationException::withMessages(['chunk' => __('Morceau incomplet.')]);
         }
 
-        Storage::disk('local')->put("{$this->folder($upload)}/{$index}", $contents);
+        Storage::put("{$this->folder($upload)}/{$index}", $contents);
 
         return DB::transaction(function () use ($upload, $index): Upload {
             $upload = Upload::whereKey($upload->id)->lockForUpdate()->firstOrFail();
@@ -67,32 +69,32 @@ final class ReceiveUpload
             throw ValidationException::withMessages(['file' => __('L\'envoi n\'est pas terminé.')]);
         }
 
-        $disk = Storage::disk('local');
-        $path = "media/{$upload->id}";
-        $disk->makeDirectory('media');
-        $target = fopen($disk->path($path), 'wb');
+        // Une vidéo de deux gigaoctets se recolle en plusieurs dizaines de secondes sur un disque lent.
+        set_time_limit(0);
+        $workspace = new Workspace;
 
-        for ($i = 0; $i < $upload->chunks; $i++) {
-            $source = $disk->readStream("{$this->folder($upload)}/{$i}");
-            stream_copy_to_stream($source, $target);
-            fclose($source);
+        try {
+            for ($i = 0; $i < $upload->chunks; $i++) {
+                $workspace->append('file', Storage::getDefaultDriver(), "{$this->folder($upload)}/{$i}");
+            }
+
+            // Le type vient du contenu du fichier, pas de son nom.
+            $mime = (string) File::mimeType($workspace->path('file'));
+            $extension = self::TYPES[$mime] ?? null;
+
+            if ($extension === null) {
+                Storage::deleteDirectory($this->folder($upload));
+                $upload->delete();
+
+                throw ValidationException::withMessages(['file' => __('Format refusé. Envoyez une vidéo MP4 ou WebM, ou un PDF.')]);
+            }
+
+            $path = "media/{$upload->id}.{$extension}";
+            $workspace->store('file', Storage::getDefaultDriver(), $path);
+            Storage::deleteDirectory($this->folder($upload));
+        } finally {
+            $workspace->clear();
         }
-
-        fclose($target);
-        $disk->deleteDirectory($this->folder($upload));
-
-        // Le type vient du contenu du fichier, pas de son nom.
-        $mime = (string) $disk->mimeType($path);
-        $extension = self::TYPES[$mime] ?? null;
-
-        if ($extension === null) {
-            $disk->delete($path);
-            $upload->delete();
-
-            throw ValidationException::withMessages(['file' => __('Format refusé. Envoyez une vidéo MP4 ou WebM, ou un PDF.')]);
-        }
-
-        $disk->move($path, "{$path}.{$extension}");
 
         $media = DB::transaction(function () use ($upload, $path, $extension, $mime, $duration): Media {
             $media = Media::create([
@@ -100,7 +102,7 @@ final class ReceiveUpload
                 'owner_id' => $upload->user_id,
                 'kind' => $extension === 'pdf' ? 'document' : 'video',
                 'title' => pathinfo($upload->name, PATHINFO_FILENAME),
-                'path' => "{$path}.{$extension}",
+                'path' => $path,
                 'mime' => $mime,
                 'size' => $upload->size,
                 'duration_s' => $duration,

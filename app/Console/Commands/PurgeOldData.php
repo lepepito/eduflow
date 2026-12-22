@@ -13,6 +13,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -54,9 +55,16 @@ class PurgeOldData extends Command
 
         // Envois de vidéo abandonnés : leurs morceaux occupent le disque pour rien.
         Upload::whereNull('media_id')->where('updated_at', '<', now()->subDays(2))->get()->each(function (Upload $upload): void {
-            Storage::disk('local')->deleteDirectory("uploads/{$upload->id}");
+            Storage::deleteDirectory("uploads/{$upload->id}");
             $upload->delete();
         });
+
+        // Dossiers de travail laissés par un traitement interrompu.
+        foreach (Storage::disk('local')->directories('tmp') as $folder) {
+            if (File::lastModified(Storage::disk('local')->path($folder)) < now()->subDays(2)->getTimestamp()) {
+                Storage::disk('local')->deleteDirectory($folder);
+            }
+        }
 
         return self::SUCCESS;
     }

@@ -130,6 +130,7 @@ Le même arbre sert à ouvrir une leçon **et** à expliquer pourquoi elle est f
 ## Les fichiers et les vidéos
 
 - L'envoi se fait par morceaux de 1 Mo. Après une coupure, il reprend au morceau manquant.
+- Les fichiers sont sur le serveur, ou dans un **stockage objets compatible S3** : un seul réglage, `FILESYSTEM_DISK`. Dans ce cas, le navigateur les reçoit directement du stockage.
 - `ffmpeg` prépare plusieurs qualités dans une file à part. Le lecteur choisit selon le débit (HLS), ou laisse la personne choisir.
 - Chaque segment a une adresse signée, valable trois heures.
 - Un document protégé s'affiche dans la page avec un filigrane au nom du lecteur. Ouvrir son adresse dans un onglet est refusé.

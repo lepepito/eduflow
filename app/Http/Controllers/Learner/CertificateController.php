@@ -32,6 +32,6 @@ class CertificateController extends Controller
     {
         abort_unless($certificate->user_id === $request->user()->id && $certificate->pdf_path !== null, 404);
 
-        return Storage::disk('local')->download($certificate->pdf_path, "certificat-{$certificate->number}.pdf");
+        return Storage::download($certificate->pdf_path, "certificat-{$certificate->number}.pdf");
     }
 }

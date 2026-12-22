@@ -35,7 +35,8 @@ return [
             'root' => storage_path('app/private'),
             // Les fichiers passent par MediaController, qui vérifie la signature et la personne.
             'serve' => false,
-            'throw' => false,
+            // Disque plein ou inaccessible : l'erreur doit se voir, pas passer pour un envoi réussi.
+            'throw' => true,
             'report' => false,
         ],
 
@@ -57,7 +58,7 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            'throw' => true,
             'report' => false,
         ],
 

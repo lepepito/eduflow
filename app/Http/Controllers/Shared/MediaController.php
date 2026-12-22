@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class MediaController extends Controller
 {
@@ -16,32 +17,42 @@ class MediaController extends Controller
     /**
      * Sert un fichier par une URL signée à durée limitée, réservée à l'utilisateur qui l'a reçue.
      * La réponse accepte les requêtes partielles : le lecteur vidéo démarre et se déplace sans tout charger.
+     * Un fichier du stockage objets n'est pas servi d'ici : le navigateur est envoyé à son adresse directe.
      */
-    public function show(Request $request, Media $media): BinaryFileResponse
+    public function show(Request $request, Media $media): Response
     {
         abort_unless($request->user()->id === (int) $request->query('user'), 403);
-        $path = Storage::disk($media->disk)->path($media->path);
 
         if ($media->isReadOnline()) {
             // Un document protégé n'est donné qu'au lecteur de la page. Son adresse, ouverte dans un onglet, est refusée.
             abort_unless($request->header('Sec-Fetch-Dest', 'empty') === 'empty', 403);
 
-            return $this->file($path, $media->mime, 'no-store');
+            // Même au stockage objets, il passe par l'application : une adresse directe se copierait.
+            return $media->directUrl() === null
+                ? $this->file($media, 'no-store')
+                : Storage::disk($media->disk)->response($media->path, headers: ['Content-Type' => $media->mime, 'Cache-Control' => 'private, no-store']);
         }
 
-        if ($request->boolean('download')) {
-            return response()->download($path, Str::slug($media->title).'.'.pathinfo($media->path, PATHINFO_EXTENSION));
+        $name = Str::slug($media->title).'.'.pathinfo($media->path, PATHINFO_EXTENSION);
+        $isDownload = $request->boolean('download');
+
+        if ($url = $media->directUrl(downloadAs: $isDownload ? $name : null)) {
+            return redirect()->away($url);
+        }
+
+        if ($isDownload) {
+            return response()->download(Storage::disk($media->disk)->path($media->path), $name);
         }
 
         $this->shortenRange($request);
 
-        return $this->file($path, $media->mime, 'max-age=3600');
+        return $this->file($media, 'max-age=3600');
     }
 
     /** Laravel marque ses fichiers « public » : ceux-ci ne doivent être gardés que par le navigateur de la personne. */
-    private function file(string $path, string $mime, string $cache): BinaryFileResponse
+    private function file(Media $media, string $cache): BinaryFileResponse
     {
-        return response()->file($path, ['Content-Type' => $mime, 'Cache-Control' => $cache])->setPrivate();
+        return response()->file(Storage::disk($media->disk)->path($media->path), ['Content-Type' => $media->mime, 'Cache-Control' => $cache])->setPrivate();
     }
 
     /**
@@ -58,10 +69,11 @@ class MediaController extends Controller
     }
 
     /** Image d'une leçon : adresse stable, lisible par tout membre de l'établissement. */
-    public function image(Media $media): BinaryFileResponse
+    public function image(Media $media): Response
     {
         abort_unless($media->kind === 'image', 404);
+        $url = $media->directUrl();
 
-        return $this->file(Storage::disk($media->disk)->path($media->path), $media->mime, 'max-age=86400');
+        return $url === null ? $this->file($media, 'max-age=86400') : redirect()->away($url);
     }
 }

@@ -24,6 +24,9 @@
         "paragonie/sodium_compat": "^2.6",
         "spatie/laravel-permission": "^8.6"
     },
+    "suggest": {
+        "league/flysystem-aws-s3-v3": "Ranger les fichiers dans un stockage objets compatible S3 (FILESYSTEM_DISK=s3)"
+    },
     "require-dev": {
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",

@@ -302,7 +302,7 @@ class DemoSeeder extends Seeder
 
     private function document(Course $course): Media
     {
-        Storage::disk('local')->put('media/aide-memoire-sql.pdf', file_get_contents(__DIR__.'/assets/aide-memoire-sql.pdf'));
+        Storage::put('media/aide-memoire-sql.pdf', file_get_contents(__DIR__.'/assets/aide-memoire-sql.pdf'));
 
         return Media::create([
             'institution_id' => $course->institution_id,
@@ -319,7 +319,7 @@ class DemoSeeder extends Seeder
 
     private function video(Course $course): Media
     {
-        Storage::disk('local')->put('media/modele-entite-association.mp4', file_get_contents(__DIR__.'/assets/modele-entite-association.mp4'));
+        Storage::put('media/modele-entite-association.mp4', file_get_contents(__DIR__.'/assets/modele-entite-association.mp4'));
 
         $media = Media::create([
             'institution_id' => $course->institution_id,
@@ -342,7 +342,7 @@ class DemoSeeder extends Seeder
 
         foreach ([360 => 640, 540 => 960] as $height => $width) {
             foreach (['m3u8', 'mp4'] as $extension) {
-                Storage::disk('local')->put("{$media->streamFolder()}/{$height}p.{$extension}", file_get_contents(__DIR__."/assets/modele-entite-association/{$height}p.{$extension}"));
+                Storage::put("{$media->streamFolder()}/{$height}p.{$extension}", file_get_contents(__DIR__."/assets/modele-entite-association/{$height}p.{$extension}"));
             }
 
             $rates = Ffmpeg::bandwidth(file_get_contents(__DIR__."/assets/modele-entite-association/{$height}p.m3u8"));

@@ -71,7 +71,7 @@ class MediaController extends Controller
             'institution_id' => $request->user()->institution_id,
             'kind' => 'image',
             'title' => $file->getClientOriginalName(),
-            'path' => $file->store('images', 'local'),
+            'path' => $file->store('images'),
             'mime' => $file->getMimeType(),
             'size' => $file->getSize(),
             'is_protected' => false,

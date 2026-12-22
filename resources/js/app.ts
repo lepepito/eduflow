@@ -1,11 +1,13 @@
-import { createInertiaApp, router } from '@inertiajs/vue3';
+import { createInertiaApp, router, usePage } from '@inertiajs/vue3';
+import { toast } from 'vue-sonner';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
-import { i18n, loadLocale } from '@/lib/i18n';
+import { i18n, loadLocale, t } from '@/lib/i18n';
+import { rememberReader, startOffline } from '@/lib/offline';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduFlow';
 
@@ -44,17 +46,24 @@ void createInertiaApp({
     progress: {
         color: '#e0405a',
     },
-});
+}).then(() => Promise.all([startOffline(), rememberReader(usePage().props.auth.user?.id ?? null)]));
 
-// La langue peut changer d'une page à l'autre (menu, connexion) : le document suit.
+// La langue et la personne peuvent changer d'une page à l'autre (menu, connexion) : le document suit.
 router.on('success', (event) => {
-    const locale = event.detail.page.props.locale as string;
+    const { locale, auth } = event.detail.page.props;
+    void rememberReader(auth.user?.id ?? null);
 
     if (locale && locale !== document.documentElement.lang) {
         document.documentElement.lang = locale;
         document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
         void loadLocale(locale);
     }
+});
+
+// Une page ni en ligne ni gardée sur l'appareil : on le dit, sans quitter l'écran en cours.
+router.on('networkError', (event) => {
+    event.preventDefault();
+    toast.error(t("Pas de connexion. Cette page n'est pas gardée sur cet appareil."));
 });
 
 // This will set light / dark mode on page load...

@@ -9,7 +9,7 @@ import QuestionReview from '@/components/questions/QuestionReview.vue';
 import ScoreMark from '@/components/ScoreMark.vue';
 import SectionTitle from '@/components/SectionTitle.vue';
 import { Button } from '@/components/ui/button';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { formatDateTime, formatNumber, formatScore } from '@/lib/format';
 import exam from '@/routes/exam';
 import learn from '@/routes/learn';
 import type { EvaluationSummary, GradedQuestion } from '@/types';
@@ -89,8 +89,8 @@ const tone = (question: GradedQuestion) =>
             <p class="max-w-[50ch] text-lg">
                 {{
                     isPassed
-                        ? $t('Réussi. Le seuil était de :score/20.', { score: evaluation.pass_score })
-                        : $t("Le seuil de :score/20 n'est pas atteint.", { score: evaluation.pass_score })
+                        ? $t('Réussi. Le seuil était de :score/20.', { score: formatScore(evaluation.pass_score) })
+                        : $t("Le seuil de :score/20 n'est pas atteint.", { score: formatScore(evaluation.pass_score) })
                 }}
             </p>
             <ScoreMark :value="attempt.score" :pass="evaluation.pass_score" size="lg" />

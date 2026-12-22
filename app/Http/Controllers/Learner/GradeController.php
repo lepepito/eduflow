@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Learner;
 use App\Domain\Grades\Enums\AppealStatus;
 use App\Domain\Grades\Models\Grade;
 use App\Domain\Identity\Models\ActivityLog;
+use App\Domain\Identity\Services\DisplayFormats;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -31,6 +32,7 @@ class GradeController extends Controller
             'user' => $user,
             'courses' => $this->byCourse($user),
             'issuedAt' => now()->timezone(config('eduflow.timezone')),
+            'formats' => DisplayFormats::of($user->institution),
         ])->download('releve-de-notes.pdf');
     }
 

@@ -149,3 +149,39 @@ test('un cours payant ne s’ouvre qu’après un paiement accepté (F2)', async
     expect((await invoice).suggestedFilename()).toMatch(/\.pdf$/);
     await page.context().close();
 });
+
+test('l’établissement choisit l’échelle des notes et le format des dates (§8)', async ({ browser }) => {
+    const manager = await signIn(browser, 'responsable');
+    const choose = async (scale: string, date: string) => {
+        await manager.goto('/manage/settings');
+        await manager.getByLabel(scale).check();
+        await manager.getByLabel(date).check();
+        await manager.getByRole('button', { name: 'Enregistrer les réglages' }).click();
+        await expect(manager.getByText('Réglages enregistrés.')).toBeVisible();
+    };
+    await choose('72,5/100', '09/03/2027');
+
+    const learner = await signIn(browser, 'apprenant');
+    await learner.goto('/learn/grades');
+    await expect(learner.locator('main')).toContainText('/100');
+    await expect(learner.locator('main')).not.toContainText(/\/20(?!\d)/);
+    await expect(learner.locator('main')).toContainText(/\d\d\/\d\d\/20\d\d/);
+    await learner.context().close();
+
+    await choose('14,5/20', '9 mars 2027');
+    await manager.context().close();
+});
+
+test('l’interface passe en arabe, de droite à gauche, puis revient au français (§8)', async ({ browser }) => {
+    const page = await signIn(browser, 'apprenant');
+    await page.goto('/learn/courses');
+    await page.getByRole('button', { name: 'Changer de langue' }).click();
+    await page.getByRole('menuitemradio', { name: 'العربية' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('h1')).not.toHaveText('Mes cours');
+
+    await page.locator('header button:has(.lucide-languages)').click();
+    await page.getByRole('menuitemradio', { name: 'Français' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await page.context().close();
+});

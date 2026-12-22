@@ -61,7 +61,7 @@ it('édite un procès-verbal lisible par Excel', function () {
 
     $csv = $this->actingAs($this->manager)->get(route('manage.jury.export', [$this->course, $evaluation]))->assertDownload()->streamedContent();
 
-    expect($csv)->toStartWith("\xEF\xBB\xBFMatricule;Nom;")->toContain(';12,50;Publiée');
+    expect($csv)->toStartWith("\xEF\xBB\xBFMatricule;Nom;\"Note sur 20\";État")->toContain(';12,5;Publiée');
 });
 
 it('ne laisse pas un formateur publier ou rectifier', function () {

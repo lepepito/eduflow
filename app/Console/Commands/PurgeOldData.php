@@ -25,32 +25,38 @@ class PurgeOldData extends Command
 {
     public function handle(): int
     {
-        foreach (Institution::all() as $institution) {
-            $limit = now()->subMonths((int) $institution->setting('incident_retention_months', 12));
+        Institution::all()->each(function (Institution $institution): void {
+            $before = fn (string $setting) => now()->subMonths($institution->setting($setting));
             $attempts = DB::table('attempts')
                 ->join('evaluations', 'evaluations.id', '=', 'attempts.evaluation_id')
                 ->join('courses', 'courses.id', '=', 'evaluations.course_id')
                 ->where('courses.institution_id', $institution->id)
-                ->where('attempts.started_at', '<', $limit)
+                ->where('attempts.started_at', '<', $before('incident_retention_months'))
                 ->select('attempts.id');
 
             $incidents = Incident::whereIn('attempt_id', $attempts)->delete();
             $events = AnswerEvent::whereIn('attempt_id', $attempts)->delete();
-            $this->line("{$institution->name} : {$incidents} incidents et {$events} traces d'enregistrement effacés");
-        }
 
-        // Tableaux et discussions des classes en direct ; les présences restent avec les notes.
-        $closed = LiveSession::withoutGlobalScopes()->where('closed_at', '<', now()->subMonths(12))->select('id');
-        LiveStroke::whereIn('live_session_id', $closed)->delete();
-        LiveMessage::whereIn('live_session_id', $closed)->delete();
+            // Tableaux et discussions des classes en direct ; les présences restent avec les notes.
+            $closed = LiveSession::whereRelation('course', 'institution_id', $institution->id)
+                ->where('closed_at', '<', $before('live_retention_months'))
+                ->select('id');
+            LiveStroke::whereIn('live_session_id', $closed)->delete();
+            LiveMessage::whereIn('live_session_id', $closed)->delete();
+
+            DB::table('notifications')
+                ->whereIn('notifiable_id', $institution->users()->select('id'))
+                ->where('created_at', '<', $before('notice_retention_months'))
+                ->delete();
+
+            $this->line("{$institution->name} : {$incidents} incidents et {$events} traces d'enregistrement effacés");
+        });
 
         // Envois de vidéo abandonnés : leurs morceaux occupent le disque pour rien.
         Upload::whereNull('media_id')->where('updated_at', '<', now()->subDays(2))->get()->each(function (Upload $upload): void {
             Storage::disk('local')->deleteDirectory("uploads/{$upload->id}");
             $upload->delete();
         });
-
-        DB::table('notifications')->where('created_at', '<', now()->subMonths(6))->delete();
 
         return self::SUCCESS;
     }

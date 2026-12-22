@@ -10,7 +10,9 @@ use App\Domain\Grades\Enums\AppealStatus;
 use App\Domain\Grades\Enums\GradeStatus;
 use App\Domain\Grades\Models\Appeal;
 use App\Domain\Grades\Models\Grade;
+use App\Domain\Identity\Services\DisplayFormats;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -43,15 +45,17 @@ class DashboardController extends Controller
     }
 
     /** Tableau par cours, au format CSV lu par Excel en français (E4). */
-    public function export(InstitutionDashboard $dashboard): StreamedResponse
+    public function export(Request $request, InstitutionDashboard $dashboard): StreamedResponse
     {
-        return response()->streamDownload(function () use ($dashboard): void {
+        $formats = DisplayFormats::of($request->user()->institution);
+
+        return response()->streamDownload(function () use ($dashboard, $formats): void {
             $file = fopen('php://output', 'w');
             fwrite($file, "\xEF\xBB\xBF");
-            fputcsv($file, ['Cours', 'Formateur', 'Inscrits', 'Progression (%)', 'Moyenne', 'Réussite (%)', 'Risque d\'abandon'], ';', '"', '');
+            fputcsv($file, ['Cours', 'Formateur', 'Inscrits', 'Progression (%)', "Moyenne sur {$formats->scale}", 'Réussite (%)', 'Risque d\'abandon'], ';', '"', '');
 
             foreach ($dashboard->courses() as $row) {
-                fputcsv($file, [$row['title'], $row['owner'], $row['learners'], $row['progress'], str_replace('.', ',', (string) $row['mean']), $row['pass_rate'], $row['silent']], ';', '"', '');
+                fputcsv($file, [$row['title'], $row['owner'], $row['learners'], $row['progress'], $row['mean'] === null ? '' : $formats->score($row['mean']), $row['pass_rate'], $row['silent']], ';', '"', '');
             }
 
             fclose($file);

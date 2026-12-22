@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Hors ligne - EduFlow</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <style>
+            :root {
+                color-scheme: light dark;
+                --paper: #ffffff;
+                --ink: #1b2250;
+                --soft: #535c8c;
+                --rule: #dfe3f6;
+                --margin: #e0405a;
+                --blue: #2b3ec2;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root {
+                    --paper: #15201c;
+                    --ink: #eef3ec;
+                    --soft: #a9bab0;
+                    --rule: #2b3a34;
+                    --blue: #a9b8ff;
+                }
+            }
+            body {
+                margin: 0;
+                min-height: 100vh;
+                box-sizing: border-box;
+                padding: 5rem 1.5rem 4rem;
+                padding-inline-start: clamp(1.25rem, 4vw, 3rem);
+                font:
+                    1rem / 1.6 system-ui,
+                    sans-serif;
+                color: var(--ink);
+                background: repeating-linear-gradient(var(--paper) 0 2.4375rem, var(--rule) 2.4375rem 2.5rem);
+                border-inline-start: clamp(1rem, 8vw, 6rem) solid var(--paper);
+                box-shadow: inset 2px 0 var(--margin);
+            }
+            main {
+                max-width: 36rem;
+                background: var(--paper);
+            }
+            h1 {
+                margin: 0 0 0.5rem;
+                font-size: 1.9rem;
+                line-height: 1.2;
+            }
+            h2 {
+                margin: 2rem 0 0.25rem;
+                font-size: 1.1rem;
+            }
+            p {
+                margin: 0;
+                color: var(--soft);
+            }
+            ul {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                border-top: 1px solid var(--soft);
+            }
+            a {
+                display: block;
+                padding: 0.7rem 0.25rem;
+                color: var(--blue);
+                border-bottom: 1px solid var(--rule);
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1 id="title"></h1>
+            <p id="help"></p>
+            <div id="lessons"></div>
+        </main>
+        <script>
+            const TEXTS = {
+                fr: [
+                    'Vous êtes hors ligne',
+                    'Voici les leçons gardées sur cet appareil. Le reste demande une connexion.',
+                    "Aucune leçon n'est gardée sur cet appareil. Au retour du réseau, ouvrez un cours et choisissez « Garder hors ligne ».",
+                ],
+                ar: [
+                    'أنت غير متصل بالشبكة',
+                    'هذه هي الدروس المحفوظة على هذا الجهاز. الباقي يحتاج إلى اتصال.',
+                    'لا يوجد أي درس محفوظ على هذا الجهاز. عند عودة الشبكة، افتح مقررا واختر « الاحتفاظ دون اتصال ».',
+                ],
+                en: [
+                    'You are offline',
+                    'These lessons are kept on this device. Everything else needs a connection.',
+                    'No lesson is kept on this device yet. Once you are back online, open a course and choose “Keep offline”.',
+                ],
+            };
+            const locale = document.cookie.match(/(?:^|; )locale=(\w+)/)?.[1] ?? 'fr';
+            const [title, help, empty] = TEXTS[locale] ?? TEXTS.fr;
+            document.documentElement.lang = locale;
+            document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('title').textContent = title;
+            window.addEventListener('online', () => location.reload());
+
+            (async () => {
+                const pages = await caches.open('eduflow-pages-v1');
+                const courses = new Map();
+
+                for (const request of await pages.keys()) {
+                    if (request.url.includes('/lessons/')) {
+                        const { props } = await (await pages.match(request)).json();
+                        const lessons = courses.get(props.course.title) ?? [];
+                        courses.set(props.course.title, [...lessons, { url: request.url, title: props.lesson.title }]);
+                    }
+                }
+
+                document.getElementById('help').textContent = courses.size > 0 ? help : empty;
+
+                for (const [course, lessons] of courses) {
+                    const heading = Object.assign(document.createElement('h2'), { textContent: course });
+                    const list = document.createElement('ul');
+                    list.append(
+                        ...lessons.map((lesson) => {
+                            const item = document.createElement('li');
+                            item.append(
+                                Object.assign(document.createElement('a'), {
+                                    href: lesson.url,
+                                    textContent: lesson.title,
+                                }),
+                            );
+
+                            return item;
+                        }),
+                    );
+                    document.getElementById('lessons').append(heading, list);
+                }
+            })();
+        </script>
+    </body>
+</html>

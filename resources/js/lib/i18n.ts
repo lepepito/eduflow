@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/vue3';
 import type { App } from 'vue';
 import { computed, shallowRef } from 'vue';
+import { outOf } from '@/lib/displayFormats';
 
 export type Locale = 'fr' | 'ar' | 'en';
 type Params = Record<string, string | number>;
@@ -27,8 +28,13 @@ const isArabic = () => document.documentElement.lang === 'ar';
 const isolate = (value: string | number) => (isArabic() ? `\u2068${value}\u2069` : String(value));
 
 export function t(key: string, params: Params = {}): string {
-    // En arabe, « 10/20 » s'inverserait : la fraction se lit d'un bloc, de gauche à droite.
-    let text = (messages.value[key] ?? key).replace(/:\w+\/20/g, (part) => (isArabic() ? `\u2066${part}\u2069` : part));
+    // Les textes parlent de notes sur 20 : l'échelle de l'établissement les remplace. En arabe, « 10/20 »
+    // s'inverserait : la fraction se lit d'un bloc, de gauche à droite.
+    let text = (messages.value[key] ?? key).replace(/(:\w+)\/20/g, (_, score: string) => {
+        const fraction = score + outOf();
+
+        return isArabic() ? `\u2066${fraction}\u2069` : fraction;
+    });
 
     for (const [name, value] of Object.entries(params)) {
         text = text.replaceAll(`:${name}`, isolate(value));

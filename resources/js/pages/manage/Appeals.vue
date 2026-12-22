@@ -6,6 +6,7 @@ import Field from '@/components/Field.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import ScoreMark from '@/components/ScoreMark.vue';
 import StatusTag from '@/components/StatusTag.vue';
+import ScoreInput from '@/components/ScoreInput.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -125,19 +126,10 @@ const states = {
                 >
                 <Field
                     v-if="form.decision === 'accepted'"
-                    :label="$t('Nouvelle note sur 20')"
+                    :label="$t('Nouvelle note')"
                     for="value"
                     :error="form.errors.value"
-                    ><Input
-                        id="value"
-                        :model-value="form.value ?? ''"
-                        type="number"
-                        min="0"
-                        max="20"
-                        step="0.01"
-                        required
-                        class="w-28"
-                        @update:model-value="form.value = Number($event)"
+                    ><ScoreInput id="value" v-model="form.value" :step="0.01" required
                 /></Field>
                 <Field :label="$t('Votre réponse')" for="response" :error="form.errors.response"
                     ><Textarea

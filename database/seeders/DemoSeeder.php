@@ -139,8 +139,8 @@ class DemoSeeder extends Seeder
 
     private function people(): void
     {
-        $this->safi = Institution::create(['name' => 'Institut Argane de Safi', 'slug' => 'argane-safi', 'city' => 'Safi', 'settings' => ['grade_format' => '20', 'incident_retention_months' => 12]]);
-        $marrakech = Institution::create(['name' => 'Institut Argane de Marrakech', 'slug' => 'argane-marrakech', 'city' => 'Marrakech', 'settings' => ['grade_format' => '20']]);
+        $this->safi = Institution::create(['name' => 'Institut Argane de Safi', 'slug' => 'argane-safi', 'city' => 'Safi']);
+        $marrakech = Institution::create(['name' => 'Institut Argane de Marrakech', 'slug' => 'argane-marrakech', 'city' => 'Marrakech']);
 
         $this->user('Administrateur EduFlow', 'admin@eduflow.test', Role::Admin, null);
         $this->manager = $this->user('Nadia Chraibi', 'responsable@eduflow.test', Role::Manager);

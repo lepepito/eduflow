@@ -8,6 +8,7 @@ import type { CourseHeader } from '@/components/teach/CourseShell.vue';
 import CourseShell from '@/components/teach/CourseShell.vue';
 import CoverPicker from '@/components/teach/CoverPicker.vue';
 import RewardSettings from '@/components/teach/RewardSettings.vue';
+import ScoreInput from '@/components/ScoreInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -108,7 +109,7 @@ const pick = (component: Component, id: number) => {
                 ><Input id="price" v-model.number="price" type="number" min="0" step="0.01"
             /></Field>
             <Field :label="$t('Moyenne pour réussir')" for="pass_mark" :error="form.errors.pass_mark"
-                ><Input id="pass_mark" v-model.number="form.pass_mark" type="number" min="0" max="20" step="0.5"
+                ><ScoreInput id="pass_mark" v-model="form.pass_mark"
             /></Field>
             <Field :label="$t('Délivrance du certificat')" for="mode" :error="form.errors.assessment_mode">
                 <NativeSelect id="mode" v-model="form.assessment_mode">
@@ -129,7 +130,7 @@ const pick = (component: Component, id: number) => {
     <section class="mt-14 max-w-3xl">
         <SectionTitle
             :title="$t('Note finale')"
-            :description="$t('Moyenne pondérée. La participation vaut la part du cours terminée, sur 20.')"
+            :description="$t('Moyenne pondérée. La participation vaut la part du cours terminée.')"
         />
         <p v-if="formula_locked" class="bg-tint px-4 py-3">
             {{ $t('Des notes finales sont déjà publiées avec cette formule : elle ne change plus.') }}

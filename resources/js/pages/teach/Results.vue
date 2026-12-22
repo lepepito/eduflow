@@ -11,6 +11,7 @@ import SectionTitle from '@/components/SectionTitle.vue';
 import StatTile from '@/components/StatTile.vue';
 import StatusTag from '@/components/StatusTag.vue';
 import type { CourseHeader } from '@/components/teach/CourseShell.vue';
+import { displayFormats } from '@/lib/displayFormats';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { formatDateTime, formatNumber, formatScore } from '@/lib/format';
@@ -37,9 +38,9 @@ const analyze = useForm({});
 
 const distribution = computed(() =>
     (props.stats?.distribution ?? []).map((value, index) => ({
-        label: String(index * 2),
+        label: formatScore(index * 2),
         value,
-        detail: t('entre :from et :to', { from: index * 2, to: index * 2 + 2 }),
+        detail: t('entre :from et :to', { from: formatScore(index * 2), to: formatScore(index * 2 + 2) }),
     })),
 );
 
@@ -99,7 +100,11 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
     />
     <template v-else>
         <div class="grid grid-cols-2 gap-x-8 sm:grid-cols-4">
-            <StatTile :label="$t('Moyenne')" :value="formatScore(stats.mean)" :detail="$t('sur 20')" />
+            <StatTile
+                :label="$t('Moyenne')"
+                :value="formatScore(stats.mean)"
+                :detail="$t('sur :scale', { scale: displayFormats().scale })"
+            />
             <StatTile
                 :label="$t('Médiane')"
                 :value="formatScore(stats.median)"
@@ -107,11 +112,11 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
             />
             <StatTile
                 :label="$t('Écart type')"
-                :value="formatNumber(stats.deviation, 2)"
+                :value="formatScore(stats.deviation)"
                 :detail="$t('dispersion des notes')"
             />
             <StatTile
-                :label="$t('Au-dessus de 10')"
+                :label="$t('Au-dessus de :score', { score: formatScore(10) })"
                 :value="`${stats.pass_rate} %`"
                 :detail="tn(stats.count, 'de :count copie notée', 'des :count copies notées')"
             />
@@ -120,7 +125,7 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
         <ColumnChart
             class="mt-10 max-w-3xl"
             :title="$t('Répartition des notes')"
-            :value-label="$t('Nombre de copies par tranche de deux points')"
+            :value-label="$t('Nombre de copies par tranche de notes')"
             :data="distribution"
             :threshold="{
                 index: evaluation.pass_score / 2,

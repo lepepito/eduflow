@@ -9,6 +9,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import ScoreMark from '@/components/ScoreMark.vue';
 import SectionTitle from '@/components/SectionTitle.vue';
 import StatusTag from '@/components/StatusTag.vue';
+import ScoreInput from '@/components/ScoreInput.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -134,7 +135,7 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
             {{
                 $join(
                     $tn(grades.length, ':count note', ':count notes'),
-                    $t('moyenne :mean', { mean: formatNumber(mean, 2) }),
+                    $t('moyenne :mean', { mean: formatScore(mean) }),
                     $tn(passed, ':count au-dessus du seuil', ':count au-dessus du seuil'),
                 )
             }}<template v-if="waiting"
@@ -304,16 +305,8 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
                         <span class="block text-sm text-ink-soft">{{ $t('Note actuelle') }}</span
                         ><ScoreMark :value="rectifying.value" :pass="course.pass_mark" size="lg" />
                     </p>
-                    <Field :label="$t('Nouvelle note sur 20')" for="value" :error="form.errors.value"
-                        ><Input
-                            id="value"
-                            v-model.number="form.value"
-                            type="number"
-                            min="0"
-                            max="20"
-                            step="0.01"
-                            required
-                            class="w-28 text-lg"
+                    <Field :label="$t('Nouvelle note')" for="value" :error="form.errors.value"
+                        ><ScoreInput id="value" v-model="form.value" :step="0.01" required
                     /></Field>
                 </div>
                 <Field

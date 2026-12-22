@@ -1,3 +1,4 @@
+import { displayFormats } from '@/lib/displayFormats';
 import { t } from '@/lib/i18n';
 
 // Chiffres arabes occidentaux partout, comme l'usage marocain.
@@ -9,9 +10,25 @@ const TAGS: Record<string, string> = {
 
 const tag = () => TAGS[document.documentElement.lang] ?? 'fr-FR';
 
+/** Jour et mois en chiffres, dans l'ordre choisi par l'établissement : 22/12/2026 ou 2026-12-22. */
+const numericDay = (date: Date) =>
+    new Intl.DateTimeFormat(displayFormats().date === 'iso' ? 'sv-SE' : 'fr-FR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    }).format(date);
+
 export function formatDate(iso: string | null | undefined, style: 'short' | 'long' | 'full' = 'long'): string {
     if (!iso) {
         return '';
+    }
+
+    const date = new Date(iso);
+
+    if (displayFormats().date !== 'text') {
+        const day = numericDay(date);
+
+        return style === 'full' ? `${new Intl.DateTimeFormat(tag(), { weekday: 'short' }).format(date)} ${day}` : day;
     }
 
     const options: Intl.DateTimeFormatOptions =
@@ -21,18 +38,24 @@ export function formatDate(iso: string | null | undefined, style: 'short' | 'lon
               ? { day: 'numeric', month: 'long', year: 'numeric' }
               : { weekday: 'long', day: 'numeric', month: 'long' };
 
-    return new Intl.DateTimeFormat(tag(), options).format(new Date(iso));
+    return new Intl.DateTimeFormat(tag(), options).format(date);
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
-    return iso
-        ? new Intl.DateTimeFormat(tag(), {
-              day: 'numeric',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-          }).format(new Date(iso))
-        : '';
+    if (!iso) {
+        return '';
+    }
+
+    if (displayFormats().date !== 'text') {
+        return `${numericDay(new Date(iso))} ${formatTime(iso)}`;
+    }
+
+    return new Intl.DateTimeFormat(tag(), {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(new Date(iso));
 }
 
 export function formatTime(iso: string, withSeconds = false): string {
@@ -79,9 +102,9 @@ export function formatNumber(value: number, digits = 0): string {
     }).format(value);
 }
 
-/** Une note sur 20 : 12, 12,5 ou 12,25. */
+/** Une note reçue sur 20, écrite dans l'échelle de l'établissement : 12,5 sur 20 ou 62,5 sur 100. */
 export function formatScore(value: number | null | undefined): string {
-    return value === null || value === undefined ? '–' : formatNumber(value, 2);
+    return value === null || value === undefined ? '–' : formatNumber((value * displayFormats().scale) / 20, 2);
 }
 
 /** Durée en h:mm:ss ou mm:ss, pour les minuteries et les vidéos. */

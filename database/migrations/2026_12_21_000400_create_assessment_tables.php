@@ -58,6 +58,7 @@ return new class extends Migration
             $table->boolean('double_marking')->default(false);
             $table->decimal('marking_gap', 4, 2)->default(2);
             $table->json('stats')->nullable();
+            $table->timestamp('reminded_at')->nullable();
             $table->timestamps();
         });
 

@@ -11,11 +11,18 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
+import { forgetPages } from '@/lib/offline';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user!);
+
+/** Rien de personnel ne reste sur un appareil partagé. */
+function leave() {
+    router.flushAll();
+    void forgetPages();
+}
 </script>
 
 <template>
@@ -40,7 +47,7 @@ const user = computed(() => page.props.auth.user!);
                 <Link :href="edit()" class="w-full"><Settings />{{ $t('Paramètres') }}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem as-child>
-                <Link :href="logout()" as="button" class="w-full" data-test="logout-button" @click="router.flushAll()">
+                <Link :href="logout()" as="button" class="w-full" data-test="logout-button" @click="leave">
                     <LogOut class="rtl:rotate-180" />{{ $t('Se déconnecter') }}
                 </Link>
             </DropdownMenuItem>

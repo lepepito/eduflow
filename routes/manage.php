@@ -60,6 +60,9 @@ Route::middleware(['auth', 'role:manager'])->prefix('manage')->name('manage.')->
     Route::delete('announcements/{announcement}', [Manager\AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
     Route::get('activity', ActivityController::class)->name('activity');
+
+    Route::get('settings', [Manager\SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [Manager\SettingsController::class, 'update'])->name('settings.update');
 });
 
 /*

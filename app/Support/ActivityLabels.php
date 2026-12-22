@@ -50,6 +50,7 @@ final class ActivityLabels
         'user.updated' => 'Compte modifié',
         'user.erased' => 'Compte effacé à la demande de la personne',
         'institution.created' => 'Établissement ajouté',
+        'institution.updated' => 'Réglages de l\'établissement modifiés',
     ];
 
     /** Propriétés montrées, dans cet ordre. */

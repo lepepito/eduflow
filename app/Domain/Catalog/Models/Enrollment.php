@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $waitlist_position
  * @property int $progress_percent
  * @property Carbon|null $last_activity_at
+ * @property Carbon|null $reminded_at
  * @property Carbon|null $completed_at
  * @property Carbon|null $ends_at
  */
@@ -38,6 +39,7 @@ class Enrollment extends Model
             'status' => EnrollmentStatus::class,
             'source' => EnrollmentSource::class,
             'last_activity_at' => 'datetime',
+            'reminded_at' => 'datetime',
             'completed_at' => 'datetime',
             'ends_at' => 'datetime',
         ];

@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property EvaluationStatus $status
  * @property Carbon|null $opens_at
  * @property Carbon|null $closes_at
+ * @property Carbon|null $reminded_at
  * @property int|null $duration_min
  * @property list<array{bank_id: int, theme: string|null, difficulty: int|null, count: int}> $draw_rules
  * @property array<string, mixed>|null $access_rule
@@ -61,6 +62,7 @@ class Evaluation extends Model
             'status' => EvaluationStatus::class,
             'opens_at' => 'datetime',
             'closes_at' => 'datetime',
+            'reminded_at' => 'datetime',
             'draw_rules' => 'array',
             'access_rule' => 'array',
             'shuffle_questions' => 'boolean',

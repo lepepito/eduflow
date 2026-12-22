@@ -1,9 +1,7 @@
 @extends('pdf.sheet')
 
-@php($score = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, ',', ''), '0'), ','))
-
 @section('title', 'Relevé de notes')
-@section('foot')Relevé édité le {{ $issuedAt->locale('fr')->isoFormat('D MMMM YYYY à HH:mm') }}. Seules les notes publiées y figurent.@endsection
+@section('foot')Relevé édité le {{ $formats->date($issuedAt) }} à {{ $issuedAt->format('H:i') }}. Seules les notes publiées y figurent.@endsection
 
 @section('content')
     <table class="head">
@@ -21,21 +19,21 @@
     @forelse ($courses as $item)
         <h2>{{ $item['course']['title'] }} <span class="soft" style="font-weight: normal">{{ $item['course']['code'] }}</span></h2>
         <table class="lines">
-            <tr><th style="width: 60%">Évaluation</th><th style="width: 20%">Publiée le</th><th class="num" style="width: 20%">Note sur 20</th></tr>
+            <tr><th style="width: 60%">Évaluation</th><th style="width: 20%">Publiée le</th><th class="num" style="width: 20%">Note sur {{ $formats->scale }}</th></tr>
             @foreach ($item['grades'] as $grade)
                 <tr>
                     <td>{{ $grade['label'] }}
-                        @if ($grade['rectifications']->isNotEmpty())<br><span class="soft" style="font-size: 8.5pt">Note rectifiée, auparavant {{ $score($grade['rectifications']->last()['old_value']) }}</span>@endif
+                        @if ($grade['rectifications']->isNotEmpty())<br><span class="soft" style="font-size: 8.5pt">Note rectifiée, auparavant {{ $formats->score($grade['rectifications']->last()['old_value']) }}</span>@endif
                     </td>
-                    <td>{{ $grade['published_at']->format('d/m/Y') }}</td>
-                    <td class="num hand {{ $grade['value'] < $item['pass_mark'] ? 'low' : '' }}">{{ $score($grade['value']) }}</td>
+                    <td>{{ $formats->date($grade['published_at']) }}</td>
+                    <td class="num hand {{ $grade['value'] < $item['pass_mark'] ? 'low' : '' }}">{{ $formats->score($grade['value']) }}</td>
                 </tr>
             @endforeach
             @if ($item['final'])
                 <tr>
                     <td><strong>Note finale</strong></td>
-                    <td>{{ $item['final']['published_at']->format('d/m/Y') }}</td>
-                    <td class="num hand {{ $item['final']['value'] < $item['pass_mark'] ? 'low' : '' }}">{{ $score($item['final']['value']) }}</td>
+                    <td>{{ $formats->date($item['final']['published_at']) }}</td>
+                    <td class="num hand {{ $item['final']['value'] < $item['pass_mark'] ? 'low' : '' }}">{{ $formats->score($item['final']['value']) }}</td>
                 </tr>
             @endif
         </table>

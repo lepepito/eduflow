@@ -122,6 +122,7 @@ return new class extends Migration
             $table->unsignedInteger('waitlist_position')->nullable();
             $table->unsignedTinyInteger('progress_percent')->default(0);
             $table->timestamp('last_activity_at')->nullable();
+            $table->timestamp('reminded_at')->nullable();
             $table->timestamp('completed_at')->nullable();
             $table->timestamp('ends_at')->nullable();
             $table->timestamps();

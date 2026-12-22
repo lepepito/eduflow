@@ -3,6 +3,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
 import RuleStatus from '@/components/RuleStatus.vue';
+import { outOf } from '@/lib/displayFormats';
 import { Button } from '@/components/ui/button';
 import { formatClock, formatDateTime, formatDuration, formatScore } from '@/lib/format';
 import { t, tn } from '@/lib/i18n';
@@ -48,7 +49,7 @@ const facts = computed(() =>
                     : tn(props.evaluation.max_attempts, ':count seul', ':count'),
             note: null,
         },
-        { label: 'Seuil de réussite', value: `${formatScore(props.evaluation.pass_score)}/20`, note: null },
+        { label: 'Seuil de réussite', value: formatScore(props.evaluation.pass_score) + outOf(), note: null },
     ].filter((fact) => !!fact),
 );
 

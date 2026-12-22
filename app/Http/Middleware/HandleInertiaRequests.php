@@ -8,6 +8,7 @@ use App\Domain\Community\Models\Conversation;
 use App\Domain\Grades\Enums\AppealStatus;
 use App\Domain\Grades\Models\Appeal;
 use App\Domain\Identity\Enums\Role;
+use App\Domain\Identity\Services\DisplayFormats;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -27,6 +28,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'locale' => app()->getLocale(),
+            'formats' => fn () => DisplayFormats::of($request->user()?->institution),
             'auth' => ['user' => fn () => $this->user($request->user())],
             // La page d'examen n'a ni menu ni cloche : une promotion entière l'ouvre à la même minute.
             ...($request->routeIs('exam.show') ? [] : $this->badges($request)),

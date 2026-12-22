@@ -7,6 +7,7 @@ import type { AdviceItem } from '@/components/learn/Advice.vue';
 import Advice from '@/components/learn/Advice.vue';
 import CourseOutlineNav from '@/components/learn/CourseOutlineNav.vue';
 import EvaluationRow from '@/components/learn/EvaluationRow.vue';
+import KeepOffline from '@/components/learn/KeepOffline.vue';
 import LiveRow from '@/components/learn/LiveRow.vue';
 import type { RewardsData } from '@/components/learn/Rewards.vue';
 import Rewards from '@/components/learn/Rewards.vue';
@@ -81,6 +82,7 @@ const isLeaving = ref(false);
                         ><Mail />{{ $t('Écrire au formateur') }}</Link
                     ></Button
                 >
+                <KeepOffline :course="course.slug" :modules="modules" />
             </div>
         </div>
     </header>

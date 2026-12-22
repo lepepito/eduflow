@@ -18,6 +18,7 @@ import {
     MessageCircleWarning,
     PenLine,
     ScrollText,
+    SlidersHorizontal,
     Users,
 } from '@lucide/vue';
 import admin from '@/routes/admin';
@@ -81,6 +82,7 @@ export function navigationFor(roles: Role[], pending: Record<string, number> = {
                 { title: 'Certificats', href: manage.certificates.index(), icon: Award },
                 { title: 'Annonces', href: manage.announcements.index(), icon: Megaphone },
                 { title: 'Journal', href: manage.activity(), icon: ScrollText },
+                { title: 'Réglages', href: manage.settings.edit(), icon: SlidersHorizontal },
             ],
         },
         proctor: {

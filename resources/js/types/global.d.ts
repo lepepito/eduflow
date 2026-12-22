@@ -1,4 +1,5 @@
 import type { Directive } from 'vue';
+import type { DisplayFormats } from '@/lib/displayFormats';
 import type { join, t, tn } from '@/lib/i18n';
 import type { Auth } from '@/types/auth';
 
@@ -22,6 +23,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             locale: string;
+            formats: DisplayFormats;
             auth: Auth;
             unread: number;
             mail: number | null;

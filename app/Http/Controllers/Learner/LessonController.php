@@ -30,7 +30,8 @@ class LessonController extends Controller
         [$lesson, $outline] = $this->find($user, $course, $key);
         $isUnlocked = $outline->isUnlocked($lesson);
 
-        if ($isUnlocked) {
+        // Une leçon préparée d'avance, ou gardée pour plus tard, n'est pas encore une leçon ouverte.
+        if ($isUnlocked && $request->header('Purpose') !== 'prefetch') {
             ($this->record)($user, $course, $lesson);
         }
 

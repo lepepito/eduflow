@@ -4,7 +4,7 @@ import { Bell } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { formatDateTime, formatRelative, formatScore } from '@/lib/format';
+import { formatDateTime, formatNumber, formatRelative, formatScore } from '@/lib/format';
 import { http } from '@/lib/http';
 import { t } from '@/lib/i18n';
 import { index, read } from '@/routes/notifications';
@@ -23,16 +23,19 @@ const page = usePage();
 const unread = computed(() => page.props.unread);
 const notices = ref<Notice[] | null>(null);
 
-/** Le serveur envoie la clé et ses valeurs. Dates (ISO) et nombres s'écrivent dans la langue de l'interface. */
-const display = (value: string | number) => {
-    if (typeof value === 'number') {
-        return formatScore(value);
-    }
+/** Le serveur envoie la clé et ses valeurs. Dates (ISO), notes et nombres s'écrivent ici, pour la langue affichée. */
+function values(notice: Notice) {
+    const text = `${notice.title} ${notice.body}`;
+    const display = (name: string, value: string | number) => {
+        if (typeof value === 'number') {
+            return text.includes(`:${name}/20`) ? formatScore(value) : formatNumber(value, 2);
+        }
 
-    return /^\d{4}-\d\d-\d\dT/.test(value) ? formatDateTime(value) : value;
-};
-const values = (notice: Notice) =>
-    Object.fromEntries(Object.entries(notice.params ?? {}).map(([name, value]) => [name, display(value)]));
+        return /^\d{4}-\d\d-\d\dT/.test(value) ? formatDateTime(value) : value;
+    };
+
+    return Object.fromEntries(Object.entries(notice.params ?? {}).map(([name, value]) => [name, display(name, value)]));
+}
 
 async function open(isOpen: boolean) {
     if (!isOpen) {

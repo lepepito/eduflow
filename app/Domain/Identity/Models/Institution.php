@@ -21,6 +21,15 @@ class Institution extends Model
 {
     use HasFactory;
 
+    /** Réglages d'un établissement qui n'a rien changé. */
+    public const DEFAULTS = [
+        'date_format' => 'text',
+        'grade_scale' => 20,
+        'incident_retention_months' => 12,
+        'live_retention_months' => 12,
+        'notice_retention_months' => 6,
+    ];
+
     protected function casts(): array
     {
         return ['settings' => 'array'];
@@ -38,8 +47,14 @@ class Institution extends Model
         return $this->hasMany(Course::class);
     }
 
-    public function setting(string $key, mixed $default = null): mixed
+    /** @return array<string, mixed> */
+    public function allSettings(): array
     {
-        return data_get($this->settings, $key, $default);
+        return [...self::DEFAULTS, ...array_intersect_key($this->settings ?? [], self::DEFAULTS)];
+    }
+
+    public function setting(string $key): mixed
+    {
+        return $this->allSettings()[$key];
     }
 }

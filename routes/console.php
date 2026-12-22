@@ -9,6 +9,9 @@ Schedule::call(fn (CloseExpiredAttempts $close) => $close())->name('close-expire
 // Rappel un quart d'heure avant une classe en direct (D2).
 Schedule::command('eduflow:remind-live')->everyMinute()->withoutOverlapping();
 
+// Examens du lendemain et cours laissés de côté (§2).
+Schedule::command('eduflow:remind-learners')->dailyAt('09:00')->timezone(config('eduflow.timezone'));
+
 // Applique les durées de conservation (§8).
 Schedule::command('eduflow:purge')->dailyAt('03:15');
 

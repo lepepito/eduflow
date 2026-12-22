@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { Menu } from '@lucide/vue';
+import { CloudOff, Menu } from '@lucide/vue';
 import { onUnmounted, ref } from 'vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import LocaleMenu from '@/components/LocaleMenu.vue';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Toaster } from '@/components/ui/sonner';
 import { useLocale } from '@/lib/i18n';
+import { isOnline } from '@/lib/offline';
 
 const { isRtl } = useLocale();
 const isMenuOpen = ref(false);
@@ -53,6 +54,15 @@ onUnmounted(router.on('navigate', () => (isMenuOpen.value = false)));
                     <NotificationBell />
                 </div>
             </header>
+            <p
+                v-if="!isOnline"
+                class="flex items-center gap-2 bg-marker px-4 py-2 text-sm text-ink sm:px-8"
+                role="status"
+            >
+                <CloudOff class="size-4 shrink-0" aria-hidden="true" />{{
+                    $t('Hors ligne. Les leçons gardées sur cet appareil restent lisibles.')
+                }}
+            </p>
             <main id="contenu" class="mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-20 sm:px-8" tabindex="-1">
                 <slot />
             </main>

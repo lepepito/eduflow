@@ -14,6 +14,7 @@ use App\Domain\Grades\Enums\GradeStatus;
 use App\Domain\Grades\Models\Grade;
 use App\Domain\Grades\Models\GradeRectification;
 use App\Domain\Identity\Models\ActivityLog;
+use App\Domain\Identity\Services\DisplayFormats;
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -128,14 +129,15 @@ class JuryController extends Controller
     {
         $grades = $this->grades($course, $evaluation)->with('user:id,name,registration_number')->get()->sortBy('user.name');
         $labels = ['draft' => 'Proposée', 'validated' => 'Validée', 'published' => 'Publiée'];
+        $formats = DisplayFormats::of($course->institution);
 
-        return response()->streamDownload(function () use ($grades, $labels): void {
+        return response()->streamDownload(function () use ($grades, $labels, $formats): void {
             $file = fopen('php://output', 'w');
             fwrite($file, "\xEF\xBB\xBF");
-            fputcsv($file, ['Matricule', 'Nom', 'Note sur 20', 'État'], ';', '"', '');
+            fputcsv($file, ['Matricule', 'Nom', "Note sur {$formats->scale}", 'État'], ';', '"', '');
 
             foreach ($grades as $grade) {
-                fputcsv($file, [$grade->user->registration_number, $grade->user->name, number_format($grade->value, 2, ',', ''), $labels[$grade->status->value]], ';', '"', '');
+                fputcsv($file, [$grade->user->registration_number, $grade->user->name, $formats->score($grade->value), $labels[$grade->status->value]], ';', '"', '');
             }
 
             fclose($file);

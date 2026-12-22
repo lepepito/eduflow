@@ -8,6 +8,7 @@ import Field from '@/components/Field.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import ScoreMark from '@/components/ScoreMark.vue';
 import StatusTag from '@/components/StatusTag.vue';
+import { outOf } from '@/lib/displayFormats';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -140,7 +141,7 @@ const appeals = {
                 <DialogHeader>
                     <DialogTitle>{{ $t('Contester une note') }}</DialogTitle>
                     <DialogDescription
-                        >{{ $join(contested?.label, `${formatScore(contested?.value)}/20`) }}.
+                        >{{ $join(contested?.label, formatScore(contested?.value) + outOf()) }}.
                         {{ $t('Votre message est lu par le responsable pédagogique.') }}</DialogDescription
                     >
                 </DialogHeader>

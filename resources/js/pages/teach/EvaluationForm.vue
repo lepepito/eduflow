@@ -10,6 +10,8 @@ import QuestionReview from '@/components/questions/QuestionReview.vue';
 import RuleBuilder from '@/components/rules/RuleBuilder.vue';
 import SectionTitle from '@/components/SectionTitle.vue';
 import type { CourseHeader } from '@/components/teach/CourseShell.vue';
+import ScoreInput from '@/components/ScoreInput.vue';
+import { displayFormats } from '@/lib/displayFormats';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -217,7 +219,10 @@ const levels = ['Facile', 'Moyenne', 'Difficile'];
                             {{
                                 $join(
                                     $tn(totalQuestions, ':count question', ':count questions'),
-                                    $t('environ :points points, ramenés sur 20', { points: formatNumber(totalPoints) }),
+                                    $t('environ :points points, ramenés sur :scale', {
+                                        points: formatNumber(totalPoints),
+                                        scale: displayFormats().scale,
+                                    }),
                                 )
                             }}
                         </p>
@@ -269,7 +274,7 @@ const levels = ['Facile', 'Moyenne', 'Difficile'];
                             @update:model-value="form.max_attempts = $event === '' ? null : Number($event)"
                     /></Field>
                     <Field :label="$t('Seuil de réussite')" for="pass" :error="form.errors.pass_score"
-                        ><Input id="pass" v-model.number="form.pass_score" type="number" min="0" max="20" step="0.5"
+                        ><ScoreInput id="pass" v-model="form.pass_score"
                     /></Field>
                     <template v-if="!isExam">
                         <Field :label="$t('Ouverture')" for="opens" :error="form.errors.opens_at"

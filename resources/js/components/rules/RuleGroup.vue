@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { FolderPlus, Plus, X } from '@lucide/vue';
+import ScoreInput from '@/components/ScoreInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -94,16 +95,8 @@ const changeKind = (item: RuleLeafNode, kind: string) =>
                                 </option>
                             </NativeSelect>
                             <label class="flex items-center gap-2 text-sm"
-                                >{{ $t('au moins')
-                                }}<Input
-                                    v-model.number="item.min"
-                                    type="number"
-                                    min="0"
-                                    max="20"
-                                    step="0.5"
-                                    class="w-20"
-                                />/20</label
-                            >
+                                >{{ $t('au moins') }}<ScoreInput v-model="item.min"
+                            /></label>
                         </template>
                         <Input v-else v-model="item.date" type="date" class="w-44" :aria-label="$t('Date')" />
                     </template>

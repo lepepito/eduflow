@@ -101,6 +101,8 @@
     ":count utilisations": "مرات الاستعمال: :count",
     ":count vente": "المبيعات: :count",
     ":count ventes": "المبيعات: :count",
+    ":count vote, message utile": "الأصوات: :count، رسالة مفيدة",
+    ":count votes, message utile": "الأصوات: :count، رسالة مفيدة",
     ":count à corriger": "في انتظار التصحيح: :count",
     ":count à publier": "في انتظار النشر: :count",
     ":count à valider": "في انتظار المصادقة: :count",

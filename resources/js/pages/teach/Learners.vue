@@ -375,7 +375,7 @@ const params = (learner: Learner) => ({ course: slug, enrollment: learner.id });
                         v-for="code in codes"
                         :key="code.id"
                         class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b py-3"
-                        :class="{ 'opacity-60': !code.is_usable }"
+                        :class="{ faded: !code.is_usable }"
                     >
                         <button
                             type="button"

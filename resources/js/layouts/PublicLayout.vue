@@ -23,7 +23,7 @@ const links = [
     <div class="flex min-h-svh flex-col">
         <header class="border-b">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4 py-2.5 sm:px-8">
-                <Link :href="home()" :aria-label="$t('Accueil')"><AppLogo /></Link>
+                <Link :href="home()" :aria-label="$join('EduFlow', $t('Accueil'))"><AppLogo /></Link>
                 <nav
                     class="order-last flex w-full gap-6 sm:order-none sm:w-auto"
                     :aria-label="$t('Navigation principale')"

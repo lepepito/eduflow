@@ -158,26 +158,28 @@ const collect = async () => {
         </p>
     </div>
 
-    <dl class="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-rule-strong py-4">
-        <div
-            v-for="item in [
-                { label: $t('composent'), value: counts.composing, isAlert: false },
-                { label: $t('hors ligne'), value: counts.offline, isAlert: counts.offline > 0 },
-                { label: $t('copies remises'), value: counts.submitted, isAlert: false },
-                { label: $t('incidents'), value: counts.incidents, isAlert: false },
-            ]"
-            :key="item.label"
-            class="flex items-baseline gap-2"
-        >
-            <dd class="text-2xl font-bold" :class="{ 'text-pen-red': item.isAlert }">{{ item.value }}</dd>
-            <dt class="text-ink-soft">{{ item.label }}</dt>
-        </div>
-        <div class="ms-auto flex items-center gap-2 text-sm text-ink-soft">
+    <div class="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-rule-strong py-4">
+        <dl class="flex flex-wrap items-center gap-x-8 gap-y-2">
+            <div
+                v-for="item in [
+                    { label: $t('composent'), value: counts.composing, isAlert: false },
+                    { label: $t('hors ligne'), value: counts.offline, isAlert: counts.offline > 0 },
+                    { label: $t('copies remises'), value: counts.submitted, isAlert: false },
+                    { label: $t('incidents'), value: counts.incidents, isAlert: false },
+                ]"
+                :key="item.label"
+                class="flex items-baseline gap-2"
+            >
+                <dt class="order-last text-ink-soft">{{ item.label }}</dt>
+                <dd class="text-2xl font-bold" :class="{ 'text-pen-red': item.isAlert }">{{ item.value }}</dd>
+            </div>
+        </dl>
+        <p class="ms-auto flex items-center gap-2 text-sm text-ink-soft">
             <span class="size-2 rounded-full" :class="isLive ? 'bg-pen-green' : 'bg-pen-amber'" aria-hidden="true" />{{
                 isLive ? $t('En direct') : $t('Actualisé toutes les 5 secondes')
             }}
-        </div>
-    </dl>
+        </p>
+    </div>
     <p class="sr-only" aria-live="polite">{{ lastEvent }}</p>
 
     <div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -196,7 +198,7 @@ const collect = async () => {
             <li
                 v-for="n in freeSeats"
                 :key="`free-${n}`"
-                class="min-h-29 border border-rule px-3 py-2 text-xs text-ink-soft opacity-60"
+                class="min-h-29 border border-rule px-3 py-2 text-xs text-ink-soft"
                 aria-hidden="true"
             >
                 {{ seats.length + n }}

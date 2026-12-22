@@ -11,7 +11,7 @@ const editor = useEditor({
     content: props.content ?? '',
     editable: false,
     extensions: lessonExtensions(),
-    editorProps: { attributes: { class: 'prose-lesson', dir: 'auto' } },
+    editorProps: { attributes: { class: 'prose-lesson', dir: 'auto', role: 'document' } },
 });
 watch(
     () => props.content,

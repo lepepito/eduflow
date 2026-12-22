@@ -54,15 +54,15 @@ const moderate = (change: Record<string, boolean>) => router.put(forum.moderate.
             v-for="(post, index) in posts"
             :key="post.id"
             class="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 border-b py-5"
-            :class="{ 'opacity-60': post.is_hidden }"
+            :class="{ faded: post.is_hidden }"
         >
             <div class="text-center">
                 <button
                     type="button"
                     :disabled="post.is_mine"
                     :aria-pressed="post.has_voted"
-                    :aria-label="$t('Message utile')"
-                    class="mx-auto flex flex-col items-center disabled:opacity-60"
+                    :aria-label="$tn(post.votes_count, ':count vote, message utile', ':count votes, message utile')"
+                    class="mx-auto flex flex-col items-center"
                     :class="post.has_voted ? 'text-pen-blue' : 'text-ink-soft enabled:hover:text-pen-blue'"
                     @click="act('vote', post.id)"
                 >

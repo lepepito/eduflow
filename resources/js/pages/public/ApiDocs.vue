@@ -162,7 +162,7 @@ const { copy, copied, text } = useClipboard();
 
                     <div class="min-w-0 space-y-3 font-mono text-[0.8125rem] leading-relaxed">
                         <div class="relative border border-rule-strong bg-tint">
-                            <pre class="overflow-x-auto p-3 pe-12">{{ curl(server, endpoint) }}</pre>
+                            <pre class="overflow-x-auto p-3 pe-12" tabindex="0">{{ curl(server, endpoint) }}</pre>
                             <button
                                 type="button"
                                 class="absolute end-1 top-1 rounded-md bg-tint p-2 text-ink-soft hover:text-pen-blue"
@@ -175,7 +175,7 @@ const { copy, copied, text } = useClipboard();
                                 />
                             </button>
                         </div>
-                        <pre v-if="sample(endpoint)" class="max-h-96 overflow-auto border p-3">{{
+                        <pre v-if="sample(endpoint)" class="max-h-96 overflow-auto border p-3" tabindex="0">{{
                             sample(endpoint)
                         }}</pre>
                     </div>

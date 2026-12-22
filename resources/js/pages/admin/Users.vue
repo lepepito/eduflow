@@ -145,12 +145,7 @@ const label = (role: Role) => props.roles.find((item) => item.value === role)?.l
                 </tr>
             </thead>
             <tbody>
-                <tr
-                    v-for="user in users.data"
-                    :key="user.id"
-                    class="border-b"
-                    :class="{ 'opacity-60': !user.is_active }"
-                >
+                <tr v-for="user in users.data" :key="user.id" class="border-b" :class="{ faded: !user.is_active }">
                     <td class="py-2.5 pe-4">
                         <span class="flex items-center gap-1.5 font-medium"
                             >{{ user.name

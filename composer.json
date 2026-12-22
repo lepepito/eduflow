@@ -73,7 +73,13 @@
             "@types:check",
             "npm run check",
             "npm run types:check",
+            "npm test",
             "@test"
+        ],
+        "e2e": [
+            "Composer\\Config::disableProcessTimeout",
+            "npm run build",
+            "npm run test:e2e"
         ],
         "lint": [
             "pint --parallel"

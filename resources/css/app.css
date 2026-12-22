@@ -242,6 +242,21 @@
     letter-spacing: -0.01em;
 }
 
+/* Un élément retiré ou inactif : l'encre a pâli, mais elle reste lisible (contraste AA), ce qu'une opacité ne garantit pas. */
+@utility faded {
+    --ink: var(--ink-soft);
+    --blue: var(--ink-soft);
+    --red: var(--ink-soft);
+    --green: var(--ink-soft);
+    --amber: var(--ink-soft);
+    color: var(--ink-soft);
+
+    & img,
+    & svg {
+        filter: grayscale(1);
+    }
+}
+
 @utility tabular {
     font-variant-numeric: tabular-nums;
 }

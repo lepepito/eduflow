@@ -16,6 +16,6 @@ const passed = computed(() => props.value !== null && props.value >= props.pass)
         class="inline-flex items-baseline hand whitespace-nowrap"
         :class="[passed ? 'text-pen-green' : 'text-pen-red', size === 'lg' ? 'text-4xl' : 'text-lg']"
     >
-        {{ formatScore(value) }}<span class="text-[0.6em] opacity-80">/20</span>
+        {{ formatScore(value) }}<span class="text-[0.6em]">/20</span>
     </span>
 </template>

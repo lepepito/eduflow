@@ -12,7 +12,9 @@ defineProps<{ title?: string; description?: string }>();
 <template>
     <div class="flex min-h-svh flex-col seyes">
         <header class="flex items-center justify-between px-4 py-3 sm:px-8">
-            <Link :href="home()" :aria-label="$t('Accueil')" class="rounded-md bg-paper px-2 py-1"><AppLogo /></Link>
+            <Link :href="home()" :aria-label="$join('EduFlow', $t('Accueil'))" class="rounded-md bg-paper px-2 py-1"
+                ><AppLogo
+            /></Link>
             <div class="rounded-md bg-paper"><LocaleMenu /><ThemeToggle /></div>
         </header>
         <main class="flex flex-1 items-start justify-center px-4 py-8 sm:items-center">

@@ -14,6 +14,7 @@ const renderMath = (latex: string) => katex.renderToString(latex, { throwOnError
         <template v-for="(part, index) in parts" :key="index">
             <pre
                 v-if="part.type === 'block'"
+                tabindex="0"
                 class="my-2 overflow-x-auto border-s-3 border-rule-strong bg-tint px-4 py-3 text-start font-mono text-[0.9375rem] leading-normal whitespace-pre"
                 dir="ltr"
                 >{{ part.value }}</pre>

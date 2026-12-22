@@ -103,7 +103,7 @@ const coupon = useForm({
                 v-for="item in offers"
                 :key="item.id"
                 class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b py-3"
-                :class="{ 'opacity-60': !item.is_active }"
+                :class="{ faded: !item.is_active }"
             >
                 <div class="min-w-0 flex-1 basis-64">
                     <p class="font-medium">{{ item.title }}</p>
@@ -134,7 +134,7 @@ const coupon = useForm({
                 v-for="item in coupons"
                 :key="item.id"
                 class="flex flex-wrap items-center gap-x-5 gap-y-1 border-b py-3"
-                :class="{ 'opacity-60': !item.is_usable }"
+                :class="{ faded: !item.is_usable }"
             >
                 <span class="font-mono font-semibold" dir="ltr">{{ item.code }}</span
                 ><span class="font-medium text-pen-green">-{{ item.percent_off }} %</span>

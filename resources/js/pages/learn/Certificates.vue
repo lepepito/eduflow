@@ -43,7 +43,7 @@ const { copy, copied, text } = useClipboard();
             v-for="certificate in certificates"
             :key="certificate.id"
             class="border-2 border-pen-blue p-1.5"
-            :class="{ 'opacity-70': certificate.status === 'revoked' }"
+            :class="{ faded: certificate.status === 'revoked' }"
         >
             <div class="flex h-full flex-col border border-rule-strong p-5 sm:p-6">
                 <div class="flex items-start justify-between gap-5">

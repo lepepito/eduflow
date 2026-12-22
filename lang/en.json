@@ -101,6 +101,8 @@
     ":count utilisations": ":count uses",
     ":count vente": ":count sale",
     ":count ventes": ":count sales",
+    ":count vote, message utile": ":count vote, helpful message",
+    ":count votes, message utile": ":count votes, helpful message",
     ":count à corriger": ":count to mark",
     ":count à publier": ":count to publish",
     ":count à valider": ":count to validate",

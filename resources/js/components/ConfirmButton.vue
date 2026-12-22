@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 
 /** Bouton d'une action difficile à défaire : demande confirmation avant de l'exécuter. */
+defineOptions({ inheritAttrs: false });
 withDefaults(
     defineProps<{
         title: string;
@@ -40,7 +41,9 @@ const confirm = () => {
 <template>
     <Dialog v-model:open="isOpen">
         <DialogTrigger as-child
-            ><Button :variant="variant" :size="size" type="button"><slot>{{ action }}</slot></Button></DialogTrigger
+            ><Button v-bind="$attrs" :variant="variant" :size="size" type="button"
+                ><slot>{{ action }}</slot></Button
+            ></DialogTrigger
         >
         <DialogContent>
             <DialogHeader>

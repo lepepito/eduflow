@@ -30,6 +30,10 @@ export default defineConfig({
             ignored: ['**/.agents/**', '**/.claude/**', '**/.cursor/**', '**/.junie/**', '**/vendor/**'],
         },
     },
+    test: {
+        include: ['tests/Front/**/*.test.ts'],
+        environment: 'happy-dom',
+    },
     lint: {
         ignorePatterns: [
             'vendor/**',

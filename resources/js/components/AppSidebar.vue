@@ -22,7 +22,7 @@ const isActive = (href: string, isHome: boolean) => (isHome ? isCurrentUrl(href)
         <Link
             :href="user.home"
             class="flex h-20 shrink-0 items-center border-b border-rule bg-tint px-5"
-            :aria-label="$t('Accueil')"
+            :aria-label="$join('EduFlow', $t('Accueil'))"
         >
             <AppLogo />
         </Link>

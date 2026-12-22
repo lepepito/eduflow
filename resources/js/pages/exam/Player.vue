@@ -297,32 +297,34 @@ onUnmounted(() => {
         <div class="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-0 pt-6 sm:px-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
             <main class="border-y border-rule-strong bg-paper sm:border">
                 <!-- Le cartouche de la copie -->
-                <dl class="grid grid-cols-1 border-b border-rule-strong sm:grid-cols-2">
-                    <div class="flex items-baseline gap-3 px-5 pt-4 sm:py-4">
+                <div class="grid grid-cols-1 border-b border-rule-strong sm:grid-cols-2">
+                    <dl class="flex items-baseline gap-3 px-5 pt-4 sm:py-4">
                         <dt class="text-sm text-ink-soft">{{ $t('Nom') }}</dt>
                         <dd class="hand text-xl leading-tight text-pen-blue">{{ user.name }}</dd>
-                    </div>
-                    <div
+                    </dl>
+                    <dl
                         class="flex flex-wrap items-baseline gap-x-6 px-5 py-4 text-sm sm:border-s sm:border-rule-strong"
                     >
-                        <span
-                            ><dt class="inline text-ink-soft">{{ $t('Cours') }}</dt>
-                            <dd class="inline font-medium">{{ evaluation.course.title }}</dd></span
-                        >
-                        <span v-if="attempt.room"
-                            ><dt class="inline text-ink-soft">{{ $t('Salle') }}</dt>
+                        <div>
+                            <dt class="inline text-ink-soft">{{ $t('Cours') }}</dt>
+                            {{ ' ' }}
+                            <dd class="inline font-medium">{{ evaluation.course.title }}</dd>
+                        </div>
+                        <div v-if="attempt.room">
+                            <dt class="inline text-ink-soft">{{ $t('Salle') }}</dt>
+                            {{ ' ' }}
                             <dd class="inline font-medium">
                                 {{ $join(attempt.room, attempt.seat && $t('place :n', { n: attempt.seat })) }}
-                            </dd></span
-                        >
-                        <span v-if="attempt.extra_time_percent > 0"
-                            ><dt class="sr-only">{{ $t('Aménagement') }}</dt>
+                            </dd>
+                        </div>
+                        <div v-if="attempt.extra_time_percent > 0">
+                            <dt class="sr-only">{{ $t('Aménagement') }}</dt>
                             <dd class="inline font-medium">
                                 {{ $t('Temps majoré de :n %', { n: attempt.extra_time_percent }) }}
-                            </dd></span
-                        >
-                    </div>
-                </dl>
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
 
                 <p
                     v-if="evaluation.instructions"

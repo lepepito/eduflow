@@ -3,6 +3,7 @@
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Models\ExamRoom;
 use App\Domain\Identity\Enums\Role;
+use App\Domain\Live\Models\LiveSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -15,3 +16,8 @@ Broadcast::channel('exam-room.{room}', fn (User $user, ExamRoom $room) => $room-
 /** Le fil de la salle, réservé à son surveillant et aux responsables. */
 Broadcast::channel('proctor.room.{room}', fn (User $user, ExamRoom $room) => $room->proctor_id === $user->id
     || ($user->hasRole(Role::Manager) && $room->evaluation !== null));
+
+// Canal de présence : la liste des personnes en classe est tenue par le serveur WebSocket.
+Broadcast::channel('live.{session}', fn (User $user, LiveSession $session) => $user->can('join', $session)
+    ? ['id' => $user->id, 'name' => $user->name, 'is_host' => $session->host_id === $user->id]
+    : false);

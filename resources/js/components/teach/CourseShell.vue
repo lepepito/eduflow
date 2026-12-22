@@ -23,6 +23,7 @@ const props = defineProps<{ course: CourseHeader }>();
 const tabs = computed(() => [
     ...(props.course.is_mine ? [{ label: t('Contenu'), href: teach.content.show(props.course.slug) }] : []),
     { label: t('Évaluations'), href: teach.evaluations.index(props.course.slug), count: props.course.evaluations },
+    { label: t('Classes en direct'), href: teach.live.index(props.course.slug) },
     { label: t('Apprenants'), href: teach.learners.index(props.course.slug) },
     ...(props.course.is_mine ? [{ label: t('Réglages'), href: teach.courses.edit(props.course.slug) }] : []),
     { label: t('Forum'), href: forum.index(props.course.slug) },

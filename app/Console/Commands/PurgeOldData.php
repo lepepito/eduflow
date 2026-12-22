@@ -6,6 +6,9 @@ use App\Domain\Assessment\Models\AnswerEvent;
 use App\Domain\Assessment\Models\Incident;
 use App\Domain\Content\Models\Upload;
 use App\Domain\Identity\Models\Institution;
+use App\Domain\Live\Models\LiveMessage;
+use App\Domain\Live\Models\LiveSession;
+use App\Domain\Live\Models\LiveStroke;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -35,6 +38,11 @@ class PurgeOldData extends Command
             $events = AnswerEvent::whereIn('attempt_id', $attempts)->delete();
             $this->line("{$institution->name} : {$incidents} incidents et {$events} traces d'enregistrement effacés");
         }
+
+        // Tableaux et discussions des classes en direct ; les présences restent avec les notes.
+        $closed = LiveSession::withoutGlobalScopes()->where('closed_at', '<', now()->subMonths(12))->select('id');
+        LiveStroke::whereIn('live_session_id', $closed)->delete();
+        LiveMessage::whereIn('live_session_id', $closed)->delete();
 
         // Envois de vidéo abandonnés : leurs morceaux occupent le disque pour rien.
         Upload::whereNull('media_id')->where('updated_at', '<', now()->subDays(2))->get()->each(function (Upload $upload): void {

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 final class ActivityLabels
 {
     public const GROUPS = [
-        'courses' => ['label' => 'Cours et inscriptions', 'prefixes' => ['course', 'enrollment']],
+        'courses' => ['label' => 'Cours et inscriptions', 'prefixes' => ['course', 'enrollment', 'live']],
         'exams' => ['label' => 'Évaluations', 'prefixes' => ['evaluation', 'exam', 'similarity']],
         'grades' => ['label' => 'Notes et recours', 'prefixes' => ['grades', 'grade', 'appeal']],
         'certificates' => ['label' => 'Certificats', 'prefixes' => ['certificate']],
@@ -23,6 +23,10 @@ final class ActivityLabels
         'course.formula_updated' => 'Formule de la note finale modifiée',
         'enrollment.created' => 'Inscription',
         'enrollment.cancelled' => 'Désinscription',
+        'live.scheduled' => 'Classe en direct planifiée',
+        'live.opened' => 'Classe en direct ouverte',
+        'live.closed' => 'Classe en direct terminée',
+        'live.recorded' => 'Enregistrement d\'une classe publié',
         'evaluation.created' => 'Évaluation créée',
         'evaluation.updated' => 'Évaluation modifiée',
         'exam.scheduled' => 'Examen planifié',

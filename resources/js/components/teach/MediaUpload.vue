@@ -3,10 +3,10 @@ import { Pause, Play, Upload } from '@lucide/vue';
 import { computed, onUnmounted, ref } from 'vue';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { uploadInChunks } from '@/lib/chunkedUpload';
 import { formatBytes } from '@/lib/format';
-import { http, HttpError } from '@/lib/http';
+import { HttpError } from '@/lib/http';
 import { t } from '@/lib/i18n';
-import teach from '@/routes/teach';
 
 /**
  * Envoi d'une vidéo ou d'un PDF par morceaux de 1 Mo (B2). Après une coupure ou un rechargement,
@@ -15,7 +15,6 @@ import teach from '@/routes/teach';
 const props = defineProps<{ kind: 'video' | 'document' }>();
 const emit = defineEmits<{ uploaded: [media: { id: number; title: string }] }>();
 
-type State = { id: string; chunk_size: number; chunks: number; received: number[] };
 const input = ref<HTMLInputElement>();
 const file = ref<File | null>(null);
 const sent = ref(0);
@@ -55,38 +54,18 @@ async function send() {
     status.value = 'sending';
 
     try {
-        const state = await http<State>('POST', teach.media.start.url(), {
-            fingerprint: `${source.name}-${source.size}-${source.lastModified}`,
-            name: source.name,
-            mime: source.type,
-            size: source.size,
-        });
-        const received = new Set(state.received);
-        const measure = () => (sent.value = Math.min(source.size, received.size * state.chunk_size));
-        measure();
-
-        for (let index = 0; index < state.chunks; index++) {
+        const media = await uploadInChunks(source, {
+            duration: () => (props.kind === 'video' ? readDuration(source) : Promise.resolve(null)),
+            onProgress: (bytes) => (sent.value = bytes),
+            onFinishing: () => (status.value = 'finishing'),
             // Le bouton Pause a pu être pressé pendant l'envoi du morceau précédent.
-            if ((status.value as string) === 'paused' || isGone) {
-                return;
-            }
+            shouldStop: () => (status.value as string) === 'paused' || isGone,
+        });
 
-            if (!received.has(index)) {
-                await http(
-                    'PUT',
-                    teach.media.chunk.url({ upload: state.id, index }),
-                    source.slice(index * state.chunk_size, (index + 1) * state.chunk_size),
-                );
-                received.add(index);
-                measure();
-            }
+        if (media === null) {
+            return;
         }
 
-        status.value = 'finishing';
-        const duration = props.kind === 'video' ? await readDuration(source) : null;
-        const media = await http<{ id: number; title: string }>('POST', teach.media.finish.url(state.id), {
-            duration_s: duration,
-        });
         status.value = 'idle';
         file.value = null;
         emit('uploaded', media);

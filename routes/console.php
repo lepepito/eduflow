@@ -6,5 +6,8 @@ use Illuminate\Support\Facades\Schedule;
 // Remet les copies dont le temps est écoulé, même si le navigateur du candidat est fermé (C3).
 Schedule::call(fn (CloseExpiredAttempts $close) => $close())->name('close-expired-attempts')->everyMinute()->withoutOverlapping();
 
+// Rappel un quart d'heure avant une classe en direct (D2).
+Schedule::command('eduflow:remind-live')->everyMinute()->withoutOverlapping();
+
 // Applique les durées de conservation (§8).
 Schedule::command('eduflow:purge')->dailyAt('03:15');

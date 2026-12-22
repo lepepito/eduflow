@@ -7,6 +7,7 @@ use App\Domain\Certification\Models\Certificate;
 use App\Domain\Community\Models\ForumPost;
 use App\Domain\Content\Models\VideoNote;
 use App\Domain\Grades\Models\Grade;
+use App\Domain\Live\Models\LiveAttendance;
 use App\Models\User;
 
 /** Tout ce que la plateforme sait d'une personne, dans un format réutilisable (§8). */
@@ -43,6 +44,8 @@ final class ExportPersonalData
                 'publiee_le' => $g->published_at,
             ]),
             'certificats' => $user->certificates()->get()->map(fn (Certificate $c) => [...$c->data(), 'statut' => $c->status]),
+            'classes_en_direct' => LiveAttendance::where('user_id', $user->id)->join('live_sessions', 'live_sessions.id', '=', 'live_attendances.live_session_id')
+                ->get(['live_sessions.title as classe', 'joined_at as entree', 'seconds as secondes_en_classe', 'consented_at as accord_enregistrement']),
             'messages_forum' => ForumPost::where('user_id', $user->id)->get(['body', 'created_at']),
             'notes_video' => VideoNote::where('user_id', $user->id)->get(['at_seconds', 'body', 'created_at']),
         ];

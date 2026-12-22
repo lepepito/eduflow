@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import CourseCover from '@/components/CourseCover.vue';
 import CourseOutlineNav from '@/components/learn/CourseOutlineNav.vue';
 import EvaluationRow from '@/components/learn/EvaluationRow.vue';
+import LiveRow from '@/components/learn/LiveRow.vue';
 import SectionTitle from '@/components/SectionTitle.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { formatDate, formatScore } from '@/lib/format';
+import type { LiveSummary } from '@/live/types';
 import forum from '@/routes/forum';
 import learn from '@/routes/learn';
 import type { CourseCard, LearnerEvaluation, OutlineModule } from '@/types';
@@ -28,6 +30,7 @@ const props = defineProps<{
     modules: OutlineModule[];
     next: { key: string; title: string } | null;
     evaluations: LearnerEvaluation[];
+    live: LiveSummary[];
     grading: { label: string; weight: number }[];
     pass_mark: number;
 }>();
@@ -70,6 +73,12 @@ const isLeaving = ref(false);
             <div class="border-t border-rule-strong"><CourseOutlineNav :slug="course.slug" :modules="modules" /></div>
         </section>
         <div class="space-y-12">
+            <section v-if="live.length">
+                <SectionTitle :title="$t('Classes en direct')" />
+                <ul class="border-t border-rule-strong">
+                    <LiveRow v-for="item in live" :key="item.id" :session="item" />
+                </ul>
+            </section>
             <section v-if="evaluations.length">
                 <SectionTitle :title="$t('Évaluations')" />
                 <ul class="border-t border-rule-strong">

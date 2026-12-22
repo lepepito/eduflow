@@ -37,6 +37,7 @@ use App\Domain\Identity\Models\Accommodation;
 use App\Domain\Identity\Models\Institution;
 use App\Domain\Learning\Actions\RecordLessonActivity;
 use App\Domain\Learning\Models\LessonProgress;
+use App\Domain\Live\Models\LiveSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\Demo\AnswerSimulator;
@@ -111,6 +112,7 @@ class DemoSeeder extends Seeder
         $this->at('-14 days 09:00', fn () => $this->pastExam());
         $this->at('-3 days 14:00', fn () => $this->examToGrade());
         $this->openExams();
+        $this->liveClasses();
         $this->commerce();
         $this->community();
         $this->showcaseLearner();
@@ -496,6 +498,50 @@ class DemoSeeder extends Seeder
         $this->courses['res']->gradingComponents()->create(['kind' => 'evaluation', 'evaluation_id' => $upcoming->id, 'label' => 'Examen', 'weight' => 100]);
     }
 
+    /** Une classe passée avec sa feuille de présence et sa rediffusion, une autre à ouvrir pendant la démonstration. */
+    private function liveClasses(): void
+    {
+        $course = $this->courses['bdd'];
+        $opened = CarbonImmutable::now()->modify('-5 days 10:00');
+        $past = LiveSession::create([
+            'course_id' => $course->id,
+            'host_id' => $this->trainer->id,
+            'title' => 'Du schéma aux tables, en direct',
+            'description' => 'Nous partons d\'un énoncé et nous dessinons le schéma ensemble.',
+            'starts_at' => $opened,
+            'duration_min' => 45,
+            'is_recorded' => true,
+            'opened_at' => $opened->addMinutes(2),
+            'closed_at' => $opened->addMinutes(48),
+            'recording_id' => Media::where('kind', 'video')->value('id'),
+        ]);
+
+        foreach ($this->withSalma($this->learners)->values() as $i => $learner) {
+            if ($i % 9 === 7) {
+                continue;
+            }
+
+            $late = $i === 0 ? 0 : mt_rand(0, 6);
+            $minutes = $i % 6 === 5 ? mt_rand(8, 22) : mt_rand(38, 46 - $late);
+            $past->attendances()->create([
+                'user_id' => $learner->id,
+                'joined_at' => $past->opened_at->addMinutes($late),
+                'last_seen_at' => $past->opened_at->addMinutes($late + $minutes),
+                'seconds' => $minutes * 60 + mt_rand(0, 50),
+                'consented_at' => $past->opened_at->addMinutes($late),
+            ]);
+        }
+
+        LiveSession::create([
+            'course_id' => $course->id,
+            'host_id' => $this->trainer->id,
+            'title' => 'Dernières questions avant l\'examen',
+            'starts_at' => now()->addMinutes(30),
+            'duration_min' => 60,
+            'is_recorded' => true,
+        ]);
+    }
+
     private function commerce(): void
     {
         Date::setTestNow(CarbonImmutable::now()->subDays(75));
@@ -608,7 +654,8 @@ class DemoSeeder extends Seeder
     private function passQuiz(Evaluation $quiz): void
     {
         $attempt = app(StartAttempt::class)($quiz, $this->salma, mt_rand());
-        $this->simulator->answer($attempt, ability: 1.0);
+        // Au-delà de 1, le candidat ne se trompe plus.
+        $this->simulator->answer($attempt, ability: 2.0);
         app(SubmitAttempt::class)($attempt);
     }
 

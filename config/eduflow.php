@@ -15,4 +15,10 @@ return [
     'upload_chunk_bytes' => 1024 * 1024,
 
     'locales' => ['fr', 'ar', 'en'],
+
+    // Serveurs STUN et TURN des classes en direct. Un serveur TURN est nécessaire derrière un pare-feu strict.
+    'ice_servers' => array_values(array_filter([
+        ['urls' => env('EDUFLOW_STUN_URL', 'stun:stun.l.google.com:19302')],
+        ['urls' => env('EDUFLOW_TURN_URL'), 'username' => env('EDUFLOW_TURN_USER'), 'credential' => env('EDUFLOW_TURN_PASSWORD')],
+    ], fn (array $server) => ! empty($server['urls']))),
 ];

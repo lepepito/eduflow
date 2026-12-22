@@ -4,12 +4,14 @@ import CourseCover from '@/components/CourseCover.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import EnrollmentTile from '@/components/learn/EnrollmentTile.vue';
 import EvaluationRow from '@/components/learn/EvaluationRow.vue';
+import LiveRow from '@/components/learn/LiveRow.vue';
 import ScoreMark from '@/components/ScoreMark.vue';
 import SectionTitle from '@/components/SectionTitle.vue';
 import TodayLine from '@/components/TodayLine.vue';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { formatClock, formatRelative } from '@/lib/format';
+import type { LiveSummary } from '@/live/types';
 import { index as catalog } from '@/routes/catalog';
 import learn from '@/routes/learn';
 import type { CourseCard, EnrollmentCard, LearnerEvaluation, LessonType } from '@/types';
@@ -23,6 +25,7 @@ defineProps<{
     } | null;
     enrollments: EnrollmentCard[];
     evaluations: LearnerEvaluation[];
+    live: LiveSummary[];
     grades: { id: number; label: string; course: string; value: number }[];
     announcements: {
         id: number;
@@ -79,16 +82,26 @@ defineProps<{
     </section>
 
     <div class="mt-12 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section v-if="evaluations.length">
-            <SectionTitle :title="$t('Prochaines épreuves')">
-                <Link :href="learn.evaluations.index()" class="text-sm text-pen-blue underline underline-offset-4">{{
-                    $t('Toutes les évaluations')
-                }}</Link>
-            </SectionTitle>
-            <ul class="border-t border-rule-strong">
-                <EvaluationRow v-for="evaluation in evaluations" :key="evaluation.id" :evaluation="evaluation" />
-            </ul>
-        </section>
+        <div v-if="live.length || evaluations.length" class="space-y-12">
+            <section v-if="live.length">
+                <SectionTitle :title="$t('Classes en direct')" />
+                <ul class="border-t border-rule-strong">
+                    <LiveRow v-for="item in live" :key="item.id" :session="item" />
+                </ul>
+            </section>
+            <section v-if="evaluations.length">
+                <SectionTitle :title="$t('Prochaines épreuves')">
+                    <Link
+                        :href="learn.evaluations.index()"
+                        class="text-sm text-pen-blue underline underline-offset-4"
+                        >{{ $t('Toutes les évaluations') }}</Link
+                    >
+                </SectionTitle>
+                <ul class="border-t border-rule-strong">
+                    <EvaluationRow v-for="evaluation in evaluations" :key="evaluation.id" :evaluation="evaluation" />
+                </ul>
+            </section>
+        </div>
 
         <section v-if="grades.length">
             <SectionTitle :title="$t('Dernières notes')">

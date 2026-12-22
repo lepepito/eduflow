@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 /** Le scénario de démonstration du README doit marcher après chaque `composer run demo`. */
 it('prépare tout ce que montre la démonstration', function () {
     Storage::fake('local');
+    // Faker relance le générateur de PHP quand il est détruit : on vide ceux des tests précédents avant de semer.
+    gc_collect_cycles();
     $this->seed();
 
     $salma = User::where('email', 'apprenant@eduflow.test')->sole();

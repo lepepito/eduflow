@@ -7,6 +7,7 @@ use App\Domain\Catalog\Models\Course;
 use App\Domain\Learning\Services\CourseOutline;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\CoursePresenter;
+use App\Http\Presenters\LivePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -48,6 +49,7 @@ class CourseController extends Controller
             'modules' => $outline->modules(),
             'next' => $outline->nextLesson()?->only('key', 'title'),
             'evaluations' => $evaluations->list($user, $course)->where('kind.value', '!=', 'quiz')->values(),
+            'live' => LivePresenter::forLearner($user, $course->id),
             'grading' => $course->gradingComponents()->get(['label', 'weight']),
             'pass_mark' => (float) $course->pass_mark,
         ]);

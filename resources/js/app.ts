@@ -16,8 +16,9 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            // L'examen et la page de paiement occupent tout l'écran.
+            // L'examen, la classe en direct et la page de paiement occupent tout l'écran.
             case name.startsWith('exam/'):
+            case name.startsWith('live/'):
             case name === 'checkout/Simulated':
                 return null;
             case name.startsWith('public/'):

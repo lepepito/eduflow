@@ -9,6 +9,7 @@ use App\Domain\Grades\Models\Grade;
 use App\Domain\Learning\Services\CourseOutline;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\CoursePresenter;
+use App\Http\Presenters\LivePresenter;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -46,6 +47,7 @@ class DashboardController extends Controller
                     'course' => $grade->course->title,
                     'value' => $grade->value,
                 ]),
+            'live' => LivePresenter::forLearner($user)->take(3),
             'announcements' => $this->announcements($enrollments),
         ]);
     }

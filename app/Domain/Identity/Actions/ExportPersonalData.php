@@ -5,6 +5,7 @@ namespace App\Domain\Identity\Actions;
 use App\Domain\Catalog\Models\Enrollment;
 use App\Domain\Certification\Models\Certificate;
 use App\Domain\Community\Models\ForumPost;
+use App\Domain\Community\Models\PrivateMessage;
 use App\Domain\Content\Models\VideoNote;
 use App\Domain\Grades\Models\Grade;
 use App\Domain\Live\Models\LiveAttendance;
@@ -47,6 +48,7 @@ final class ExportPersonalData
             'classes_en_direct' => LiveAttendance::where('user_id', $user->id)->join('live_sessions', 'live_sessions.id', '=', 'live_attendances.live_session_id')
                 ->get(['live_sessions.title as classe', 'joined_at as entree', 'seconds as secondes_en_classe', 'consented_at as accord_enregistrement']),
             'messages_forum' => ForumPost::where('user_id', $user->id)->get(['body', 'created_at']),
+            'messages_prives_envoyes' => PrivateMessage::where('user_id', $user->id)->get(['body', 'created_at']),
             'notes_video' => VideoNote::where('user_id', $user->id)->get(['at_seconds', 'body', 'created_at']),
         ];
     }

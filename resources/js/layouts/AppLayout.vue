@@ -4,6 +4,7 @@ import { Menu } from '@lucide/vue';
 import { onUnmounted, ref } from 'vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import LocaleMenu from '@/components/LocaleMenu.vue';
+import MailButton from '@/components/MailButton.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,7 @@ onUnmounted(router.on('navigate', () => (isMenuOpen.value = false)));
                 <div class="ms-auto flex items-center gap-0.5">
                     <LocaleMenu />
                     <ThemeToggle />
+                    <MailButton />
                     <NotificationBell />
                 </div>
             </header>

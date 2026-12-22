@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Trainer\AnnouncementController;
 use App\Http\Controllers\Trainer\ContentController;
 use App\Http\Controllers\Trainer\CourseController;
 use App\Http\Controllers\Trainer\DashboardController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Trainer\LearnerController;
 use App\Http\Controllers\Trainer\LessonController;
 use App\Http\Controllers\Trainer\MediaController;
 use App\Http\Controllers\Trainer\QuestionBankController;
+use App\Http\Controllers\Trainer\RewardController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -42,6 +44,7 @@ Route::middleware(['auth', 'role:trainer'])->prefix('teach')->name('teach.')->gr
             Route::get('settings', [CourseController::class, 'edit'])->name('courses.edit');
             Route::put('settings', [CourseController::class, 'update'])->name('courses.update');
             Route::put('formula', [CourseController::class, 'formula'])->name('courses.formula');
+            Route::put('rewards', [RewardController::class, 'update'])->name('courses.rewards');
 
             Route::controller(EvaluationController::class)->prefix('evaluations')->name('evaluations.')->scopeBindings()->group(function () {
                 Route::get('create', 'create')->name('create');
@@ -54,6 +57,9 @@ Route::middleware(['auth', 'role:trainer'])->prefix('teach')->name('teach.')->gr
         });
 
         Route::middleware('can:teach,course')->group(function () {
+            Route::post('announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+            Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+
             Route::controller(LearnerController::class)->prefix('learners')->name('learners.')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/', 'store')->name('store');
@@ -101,6 +107,9 @@ Route::middleware(['auth', 'role:trainer'])->prefix('teach')->name('teach.')->gr
         Route::put('uploads/{upload}/chunks/{index}', 'chunk')->whereNumber('index')->name('chunk');
         Route::post('uploads/{upload}/finish', 'finish')->name('finish');
         Route::post('images', 'image')->name('image');
+        Route::get('library', 'index')->name('index');
+        Route::get('media/{media}', 'show')->name('show');
+        Route::delete('media/{media}', 'destroy')->name('destroy');
         Route::put('media/{media}', 'update')->name('update');
     });
 });

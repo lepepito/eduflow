@@ -7,6 +7,7 @@ import {
     ClipboardCheck,
     CreditCard,
     DoorOpen,
+    FolderOpen,
     Gavel,
     House,
     Layers,
@@ -59,6 +60,7 @@ export function navigationFor(roles: Role[], pending: Record<string, number> = {
             items: [
                 { title: 'Tableau de bord', href: teach.dashboard(), icon: LayoutDashboard, isHome: true },
                 { title: 'Mes cours', href: teach.courses.index(), icon: BookOpen },
+                { title: 'Ressources', href: teach.media.index(), icon: FolderOpen },
                 { title: 'Banques de questions', href: teach.banks.index(), icon: LibraryBig },
                 { title: 'Corrections', href: teach.grading.index(), icon: PenLine, count: pending.grading },
                 // Seulement pour un formateur désigné comme surveillant d'une salle.

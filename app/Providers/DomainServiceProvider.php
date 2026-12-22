@@ -9,8 +9,10 @@ use App\Domain\Certification\Services\CertificateSigner;
 use App\Domain\Commerce\Gateways\PaymentGateway;
 use App\Domain\Commerce\Gateways\SimulatedGateway;
 use App\Domain\Grades\Actions\RefreshFinalGrade;
+use App\Domain\Learning\Actions\AwardBadges;
 use App\Domain\Learning\Actions\RecordLessonActivity;
 use App\Domain\Learning\Events\CourseCompleted;
+use App\Domain\Learning\Events\ProgressMade;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Http\Request;
@@ -47,6 +49,7 @@ class DomainServiceProvider extends ServiceProvider
 
     private function configureRateLimits(): void
     {
+        RateLimiter::for('messages', fn (Request $request) => Limit::perMinute(30)->by('messages:'.$request->user()?->id));
         // Un enregistrement toutes les 10 s, plus un à chaque changement de réponse.
         RateLimiter::for('exam', fn (Request $request) => Limit::perMinute(240)->by('exam:'.$request->user()?->id));
         // Contre l'énumération des certificats (§8).
@@ -74,7 +77,10 @@ class DomainServiceProvider extends ServiceProvider
             }
 
             app(RefreshFinalGrade::class)($evaluation->course, $attempt->user);
+            ProgressMade::dispatch($attempt->user, $evaluation->course);
         });
+
+        Event::listen(fn (ProgressMade $event) => app(AwardBadges::class)($event->learner, $event->course));
 
         // Un cours terminé fait avancer la note finale (participation) et, sans jury, délivre le certificat.
         Event::listen(function (CourseCompleted $event): void {

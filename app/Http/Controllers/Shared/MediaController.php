@@ -6,6 +6,7 @@ use App\Domain\Content\Models\Media;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MediaController extends Controller
@@ -19,12 +20,28 @@ class MediaController extends Controller
     public function show(Request $request, Media $media): BinaryFileResponse
     {
         abort_unless($request->user()->id === (int) $request->query('user'), 403);
+        $path = Storage::disk($media->disk)->path($media->path);
+
+        if ($media->isReadOnline()) {
+            // Un document protégé n'est donné qu'au lecteur de la page. Son adresse, ouverte dans un onglet, est refusée.
+            abort_unless($request->header('Sec-Fetch-Dest', 'empty') === 'empty', 403);
+
+            return $this->file($path, $media->mime, 'no-store');
+        }
+
+        if ($request->boolean('download')) {
+            return response()->download($path, Str::slug($media->title).'.'.pathinfo($media->path, PATHINFO_EXTENSION));
+        }
+
         $this->shortenRange($request);
 
-        return response()->file(Storage::disk($media->disk)->path($media->path), [
-            'Content-Type' => $media->mime,
-            'Cache-Control' => 'private, max-age=3600',
-        ]);
+        return $this->file($path, $media->mime, 'max-age=3600');
+    }
+
+    /** Laravel marque ses fichiers « public » : ceux-ci ne doivent être gardés que par le navigateur de la personne. */
+    private function file(string $path, string $mime, string $cache): BinaryFileResponse
+    {
+        return response()->file($path, ['Content-Type' => $mime, 'Cache-Control' => $cache])->setPrivate();
     }
 
     /**
@@ -45,9 +62,6 @@ class MediaController extends Controller
     {
         abort_unless($media->kind === 'image', 404);
 
-        return response()->file(Storage::disk($media->disk)->path($media->path), [
-            'Content-Type' => $media->mime,
-            'Cache-Control' => 'private, max-age=86400',
-        ]);
+        return $this->file(Storage::disk($media->disk)->path($media->path), $media->mime, 'max-age=86400');
     }
 }

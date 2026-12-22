@@ -15,6 +15,7 @@ use App\Domain\Learning\Rules\RuleLabels;
 use App\Domain\Learning\Rules\RuleParser;
 use App\Domain\Learning\Services\CourseOutline;
 use App\Domain\Learning\Services\DatabaseLearnerFacts;
+use App\Domain\Learning\Services\Remediation;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\EvaluationPresenter;
 use App\Models\User;
@@ -60,7 +61,7 @@ class EvaluationController extends Controller
     }
 
     /** Copie corrigée. Un quiz s'ouvre aussitôt ; un examen, seulement une fois la note publiée (C9). */
-    public function result(Request $request, Attempt $attempt, CopyPresenter $copy): Response
+    public function result(Request $request, Attempt $attempt, CopyPresenter $copy, Remediation $remediation): Response
     {
         abort_unless($attempt->user_id === $request->user()->id && ! $attempt->isOpen(), 404);
 
@@ -77,6 +78,7 @@ class EvaluationController extends Controller
                 'score' => $isVisible ? ($grade->value ?? $attempt->score) : null,
             ],
             'questions' => $isVisible ? $copy->withCorrection($attempt) : null,
+            'advice' => $isVisible ? $remediation->after($attempt) : [],
             'lesson_key' => $evaluation->kind === EvaluationKind::Quiz
                 ? $evaluation->course->currentVersion?->lessons()->where('evaluation_id', $evaluation->id)->value('lessons.key')
                 : null,

@@ -7,9 +7,13 @@ import ConfirmButton from '@/components/ConfirmButton.vue';
 import Field from '@/components/Field.vue';
 import RuleBuilder from '@/components/rules/RuleBuilder.vue';
 import SectionTitle from '@/components/SectionTitle.vue';
+import StreamVideo from '@/components/StreamVideo.vue';
 import type { CourseHeader } from '@/components/teach/CourseShell.vue';
+import type { MediaSettings } from '@/components/teach/MediaDetails.vue';
+import MediaDetails from '@/components/teach/MediaDetails.vue';
 import MediaUpload from '@/components/teach/MediaUpload.vue';
-import VideoDetails from '@/components/teach/VideoDetails.vue';
+import StreamingStatus from '@/components/teach/StreamingStatus.vue';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Switch } from '@/components/ui/switch';
@@ -21,6 +25,7 @@ import teach from '@/routes/teach';
 import type { LessonType } from '@/types';
 
 const RichEditor = defineAsyncComponent(() => import('@/components/editor/RichEditor.vue'));
+const DocumentViewer = defineAsyncComponent(() => import('@/components/DocumentViewer.vue'));
 
 type Lesson = {
     id: number;
@@ -32,23 +37,28 @@ type Lesson = {
     duration_min: number;
     is_required: boolean;
     unlock_rule: Rule | null;
+    themes: string[] | null;
     module: string;
 };
 const props = defineProps<{
     course: CourseHeader;
     lesson: Lesson;
-    media: {
-        id: number;
-        kind: string;
-        title: string;
-        size: number;
-        url: string;
-        chapters: string;
-        captions: string | null;
-    } | null;
+    media:
+        | (MediaSettings & {
+              size: number;
+              url: string;
+              is_mine: boolean;
+              watermark: string[] | null;
+              stream: string | null;
+              streaming: 'pending' | 'ready' | 'failed' | null;
+              percent: number;
+              qualities: number[];
+          })
+        | null;
     library: { id: number; title: string; kind: string }[];
     quizzes: { id: number; title: string }[];
     references: RuleReferences;
+    themes: string[];
 }>();
 
 const params = { course: props.course.slug, lesson: props.lesson.id };
@@ -61,11 +71,13 @@ const duration = ref(props.lesson.duration_min);
 const required = ref(props.lesson.is_required);
 const quiz = ref<number | null>(props.lesson.evaluation_id);
 const rule = ref<Rule | null>(props.lesson.unlock_rule);
+const themes = ref<string[]>(props.lesson.themes ?? []);
 watch(title, (value) => value.trim() && change({ title: value }));
 watch(duration, (value) => value > 0 && change({ duration_min: value }));
 watch(required, (value) => change({ is_required: value }, 100));
 watch(quiz, (value) => change({ evaluation_id: value }, 100));
 watch(rule, (value) => change({ unlock_rule: value }));
+watch(themes, (value) => change({ themes: value }, 300), { deep: true });
 
 // Une leçon ne dépend pas d'elle-même.
 const references = {
@@ -115,17 +127,16 @@ async function useMedia(id: number | null) {
         <div class="min-w-0 space-y-10">
             <section v-if="lesson.type === 'video' || lesson.type === 'document'">
                 <template v-if="media">
-                    <video
-                        v-if="media.kind === 'video'"
-                        :src="media.url"
-                        controls
-                        class="aspect-video w-full bg-black"
-                    />
-                    <iframe
+                    <template v-if="media.kind === 'video'">
+                        <StreamVideo :key="`${media.id}-${media.streaming}`" :url="media.url" :stream="media.stream" />
+                        <StreamingStatus :key="media.id" :media="media" @ready="router.reload({ only: ['media'] })" />
+                    </template>
+                    <DocumentViewer
                         v-else
-                        :src="media.url"
+                        :key="`${media.id}-${media.is_protected}`"
+                        :url="media.url"
                         :title="media.title"
-                        class="h-[60vh] w-full border border-rule-strong"
+                        :watermark="media.watermark"
                     />
                     <button
                         type="button"
@@ -134,7 +145,10 @@ async function useMedia(id: number | null) {
                     >
                         {{ $t('Choisir un autre fichier') }}
                     </button>
-                    <VideoDetails v-if="media.kind === 'video'" :key="media.id" :media="media" class="mt-6" />
+                    <MediaDetails v-if="media.is_mine" :key="media.id" :media="media" class="mt-6" />
+                    <p v-else class="mt-4 text-sm text-ink-soft">
+                        {{ $t('Ressource partagée par un collègue : lui seul en change le titre et les droits.') }}
+                    </p>
                 </template>
                 <template v-else>
                     <MediaUpload :kind="lesson.type" @uploaded="useMedia($event.id)" />
@@ -210,6 +224,20 @@ async function useMedia(id: number | null) {
                 >
                 <Switch v-model="required" class="mt-0.5" />
             </label>
+            <fieldset v-if="props.themes.length && lesson.type !== 'quiz'">
+                <legend class="text-sm font-medium">{{ $t('Thèmes expliqués') }}</legend>
+                <p class="mt-0.5 mb-2 text-sm text-ink-soft">
+                    {{ $t('Un apprenant qui rate des questions sur ces thèmes est renvoyé vers cette leçon.') }}
+                </p>
+                <label v-for="theme in props.themes" :key="theme" class="flex items-center gap-2.5 py-1">
+                    <Checkbox
+                        :model-value="themes.includes(theme)"
+                        @update:model-value="
+                            (value) => (themes = value ? [...themes, theme] : themes.filter((item) => item !== theme))
+                        "
+                    />{{ theme }}
+                </label>
+            </fieldset>
             <ConfirmButton
                 :title="$t('Supprimer cette leçon ?')"
                 :description="$t('Elle disparaît du brouillon. La version publiée n\'est pas touchée.')"

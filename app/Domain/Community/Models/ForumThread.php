@@ -40,6 +40,12 @@ class ForumThread extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<ForumPost, $this> */
+    public function solution(): BelongsTo
+    {
+        return $this->belongsTo(ForumPost::class, 'solution_post_id');
+    }
+
     /** @return HasMany<ForumPost, $this> */
     public function posts(): HasMany
     {

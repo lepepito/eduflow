@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  * @property LessonType $type
  * @property array<string, mixed>|null $content Document TipTap.
  * @property array<string, mixed>|null $unlock_rule
+ * @property list<string>|null $themes Thèmes des questions que la leçon explique (A5).
  * @property bool $is_required
  */
 #[Unguarded]
@@ -34,6 +35,7 @@ class Lesson extends Model
             'type' => LessonType::class,
             'content' => 'array',
             'unlock_rule' => 'array',
+            'themes' => 'array',
             'is_required' => 'boolean',
         ];
     }

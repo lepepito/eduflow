@@ -14,6 +14,9 @@ return [
     // Taille d'un morceau de vidéo envoyé (B2) : sous la limite par défaut de PHP (2 Mo).
     'upload_chunk_bytes' => 1024 * 1024,
 
+    // Dossier de ffmpeg et ffprobe, s'ils ne sont pas dans le PATH. Sans eux, les vidéos gardent une seule qualité.
+    'ffmpeg_path' => env('EDUFLOW_FFMPEG_PATH'),
+
     'locales' => ['fr', 'ar', 'en'],
 
     // Serveurs STUN et TURN des classes en direct. Un serveur TURN est nécessaire derrière un pare-feu strict.

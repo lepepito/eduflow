@@ -10,6 +10,7 @@ use App\Domain\Catalog\Models\Course;
 use App\Domain\Grades\Models\Grade;
 use App\Domain\Grades\Models\GradingComponent;
 use App\Domain\Identity\Models\ActivityLog;
+use App\Domain\Learning\Services\Scoreboard;
 use App\Http\Controllers\Controller;
 use App\Http\Presenters\CoursePresenter;
 use Illuminate\Http\RedirectResponse;
@@ -66,6 +67,11 @@ class CourseController extends Controller
             'covers' => Course::COVERS,
             'components' => $course->gradingComponents()->get(['kind', 'evaluation_id', 'label', 'weight']),
             'evaluations' => $course->evaluations()->where('status', EvaluationStatus::Ready)->get(['id', 'title', 'kind']),
+            'rewards' => [
+                'is_enabled' => $course->points !== null,
+                'points' => $course->points ?? Scoreboard::DEFAULTS,
+                'badges' => $course->badges()->withCount('holders')->orderBy('id')->get(['id', 'title', 'criterion', 'threshold', 'icon', 'tone']),
+            ],
             // Une formule ne change plus une fois des notes finales publiées avec elle.
             'formula_locked' => Grade::finals()->published()->where('course_id', $course->id)->exists(),
         ]);

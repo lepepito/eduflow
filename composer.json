@@ -57,7 +57,7 @@
         ],
         "start": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -k -n web,temps-reel,file,horloge -c blue,magenta,green,yellow \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work --tries=3\" \"php artisan schedule:work\""
+            "npx concurrently -k -n web,temps-reel,file,videos,horloge -c blue,magenta,green,cyan,yellow \"php artisan serve\" \"php artisan reverb:start\" \"php artisan queue:work --tries=3\" \"php artisan queue:work media --timeout=7200\" \"php artisan schedule:work\""
         ],
         "live": [
             "Composer\\Config::disableProcessTimeout",

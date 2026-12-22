@@ -7,7 +7,9 @@ use App\Http\Controllers\Public\VerifyController;
 use App\Http\Controllers\Shared\ForumController;
 use App\Http\Controllers\Shared\LocaleController;
 use App\Http\Controllers\Shared\MediaController;
+use App\Http\Controllers\Shared\MessageController;
 use App\Http\Controllers\Shared\NotificationController;
+use App\Http\Controllers\Shared\StreamController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -37,7 +39,17 @@ Route::middleware('auth')->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'read'])->name('notifications.read');
 
+    Route::prefix('messages')->name('messages.')->controller(MessageController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:messages')->name('store');
+        Route::get('contacts', 'contacts')->name('contacts');
+        Route::get('{conversation}', 'show')->whereNumber('conversation')->name('show');
+        Route::post('{conversation}', 'reply')->middleware('throttle:messages')->whereNumber('conversation')->name('reply');
+        Route::post('{conversation}/read', 'read')->name('read');
+    });
+
     Route::get('media/{media}', [MediaController::class, 'show'])->middleware('signed')->name('media.show');
+    Route::get('media/{media}/stream/{file}', StreamController::class)->middleware('signed')->where('file', 'master|\d{3,4}p\.(m3u8|mp4)')->name('media.stream');
     Route::get('images/{media}', [MediaController::class, 'image'])->name('media.image');
 
     Route::prefix('checkout')->name('checkout.')->controller(CheckoutController::class)->group(function () {

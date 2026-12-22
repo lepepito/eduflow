@@ -7,6 +7,7 @@ import SectionTitle from '@/components/SectionTitle.vue';
 import type { CourseHeader } from '@/components/teach/CourseShell.vue';
 import CourseShell from '@/components/teach/CourseShell.vue';
 import CoverPicker from '@/components/teach/CoverPicker.vue';
+import RewardSettings from '@/components/teach/RewardSettings.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -36,6 +37,7 @@ const props = defineProps<{
     components: Component[];
     evaluations: { id: number; title: string; kind: string }[];
     formula_locked: boolean;
+    rewards: InstanceType<typeof RewardSettings>['$props']['rewards'];
 }>();
 
 const form = useForm({ ...props.settings });
@@ -202,4 +204,6 @@ const pick = (component: Component, id: number) => {
             </fieldset>
         </form>
     </section>
+
+    <RewardSettings :course="course.slug" :rewards="rewards" />
 </template>

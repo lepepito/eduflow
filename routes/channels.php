@@ -7,6 +7,9 @@ use App\Domain\Live\Models\LiveSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
+/** Les messages privés qu'une personne reçoit. */
+Broadcast::channel('user.{id}', fn (User $user, int $id) => $user->id === $id);
+
 /** La copie d'un candidat : échéance modifiée, copie fermée. */
 Broadcast::channel('attempt.{attempt}', fn (User $user, Attempt $attempt) => $attempt->user_id === $user->id);
 

@@ -128,3 +128,13 @@ it('ouvre une leçon dès que ses prérequis composés sont remplis', function (
     app(RecordLessonActivity::class)($learner, $this->course, $c, completed: true);
     expect($isOpen())->toBeTrue();
 });
+
+it('donne un groupe à chaque inscrit, pour que son formateur le voie', function () {
+    // Un cours neuf n'a pas encore de groupe quand le premier apprenant s'inscrit depuis le catalogue.
+    $course = Course::factory()->published()->create();
+    $first = enrolled($course);
+    $second = enrolled($course);
+
+    expect($course->groups()->count())->toBe(1)
+        ->and($course->enrollments()->visibleTo($course->owner)->pluck('user_id')->all())->toBe([$first->id, $second->id]);
+});

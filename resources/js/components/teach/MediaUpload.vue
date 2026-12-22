@@ -12,7 +12,12 @@ import { t } from '@/lib/i18n';
  * Envoi d'une vidéo ou d'un PDF par morceaux de 1 Mo (B2). Après une coupure ou un rechargement,
  * choisir le même fichier reprend l'envoi là où il en était.
  */
-const props = defineProps<{ kind: 'video' | 'document' }>();
+const props = defineProps<{ kind: 'video' | 'document' | 'any' }>();
+const ACCEPT = {
+    video: 'video/mp4,video/webm',
+    document: 'application/pdf',
+    any: 'video/mp4,video/webm,application/pdf',
+};
 const emit = defineEmits<{ uploaded: [media: { id: number; title: string }] }>();
 
 const input = ref<HTMLInputElement>();
@@ -55,7 +60,7 @@ async function send() {
 
     try {
         const media = await uploadInChunks(source, {
-            duration: () => (props.kind === 'video' ? readDuration(source) : Promise.resolve(null)),
+            duration: () => (source.type.startsWith('video') ? readDuration(source) : Promise.resolve(null)),
             onProgress: (bytes) => (sent.value = bytes),
             onFinishing: () => (status.value = 'finishing'),
             // Le bouton Pause a pu être pressé pendant l'envoi du morceau précédent.
@@ -96,7 +101,13 @@ onUnmounted(() => (isGone = true));
         <template v-if="status === 'idle'">
             <Upload class="mx-auto size-8 text-pen-blue" aria-hidden="true" />
             <p class="mt-2 font-bold">
-                {{ kind === 'video' ? $t('Déposez une vidéo MP4 ou WebM') : $t('Déposez un PDF') }}
+                {{
+                    {
+                        video: $t('Déposez une vidéo MP4 ou WebM'),
+                        document: $t('Déposez un PDF'),
+                        any: $t('Déposez une vidéo MP4 ou WebM, ou un PDF'),
+                    }[kind]
+                }}
             </p>
             <p class="text-sm text-ink-soft">{{ $t("2 Go au plus. L'envoi reprend tout seul après une coupure.") }}</p>
             <Button type="button" variant="outline" class="mt-3" @click="input?.click()">{{
@@ -133,7 +144,7 @@ onUnmounted(() => (isGone = true));
             type="file"
             class="sr-only"
             tabindex="-1"
-            :accept="kind === 'video' ? 'video/mp4,video/webm' : 'application/pdf'"
+            :accept="ACCEPT[props.kind]"
             :aria-label="$t('Fichier')"
             @change="choose(($event.target as HTMLInputElement).files?.[0])"
         />

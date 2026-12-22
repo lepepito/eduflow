@@ -3,10 +3,12 @@ import { useForm, router } from '@inertiajs/vue3';
 import { Trash2 } from '@lucide/vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
+import StreamVideo from '@/components/StreamVideo.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatClock } from '@/lib/format';
 import { http } from '@/lib/http';
+import type { License } from '@/lib/licenses';
 import learn from '@/routes/learn';
 
 export type LessonMedia = {
@@ -14,6 +16,11 @@ export type LessonMedia = {
     kind: string;
     title: string;
     url: string;
+    stream: string | null;
+    watermark: string[] | null;
+    download: string | null;
+    credit: string | null;
+    license: License;
     duration_s: number | null;
     captions: string | null;
     chapters: { at_seconds: number; title: string }[];
@@ -24,7 +31,8 @@ export type LessonMedia = {
 const props = defineProps<{ media: LessonMedia; startAt: number; activityUrl: string }>();
 const emit = defineEmits<{ completed: [] }>();
 
-const video = ref<HTMLVideoElement>();
+const player = ref<{ video: HTMLVideoElement | null }>();
+const video = computed(() => player.value?.video ?? null);
 const position = ref(props.startAt);
 const resumedAt = ref<number | null>(null);
 const captionsUrl = props.media.captions
@@ -35,9 +43,10 @@ const currentChapter = computed(() =>
     props.media.chapters.findLast((chapter) => chapter.at_seconds <= position.value + 0.5),
 );
 
-function resume() {
-    const isFinished = props.media.duration_s !== null && props.startAt >= props.media.duration_s - 2;
+/** Vidéo déjà vue jusqu'au bout : elle repart du début. */
+const isFinished = props.media.duration_s !== null && props.startAt >= props.media.duration_s - 2;
 
+function resume() {
     if (video.value && props.startAt > 3 && !isFinished) {
         video.value.currentTime = props.startAt;
         resumedAt.value = props.startAt;
@@ -135,20 +144,20 @@ const removeNote = (id: number) =>
 
 <template>
     <div>
-        <video
-            ref="video"
-            class="aspect-video w-full bg-black"
-            controls
+        <StreamVideo
+            ref="player"
+            :url="media.url"
+            :stream="media.stream"
+            :start-at="isFinished ? 0 : startAt"
             controlslist="nodownload"
             preload="metadata"
-            :src="media.url"
             @loadedmetadata="resume"
             @timeupdate="position = video?.currentTime ?? 0"
             @pause="send()"
             @ended="send()"
         >
             <track v-if="captionsUrl" kind="captions" :src="captionsUrl" srclang="fr" label="Français" default />
-        </video>
+        </StreamVideo>
         <p
             v-if="resumedAt !== null"
             class="flex flex-wrap items-center justify-between gap-2 bg-tint px-4 py-2 text-sm"

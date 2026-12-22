@@ -42,7 +42,7 @@ final class EnrollLearner
             $enrollment = Enrollment::updateOrCreate(
                 ['user_id' => $user->id, 'course_id' => $course->id],
                 [
-                    'group_id' => $group?->id ?? $existing?->group_id ?? $this->smallestGroup($course)?->id,
+                    'group_id' => $group?->id ?? $existing?->group_id ?? $this->smallestGroup($course)->id,
                     'source' => $source,
                     'status' => $isFull ? EnrollmentStatus::Waitlisted : EnrollmentStatus::Active,
                     'waitlist_position' => $isFull ? $this->nextWaitlistPosition($course) : null,
@@ -71,8 +71,10 @@ final class EnrollLearner
         return (int) $course->enrollments()->where('status', EnrollmentStatus::Waitlisted)->max('waitlist_position') + 1;
     }
 
-    private function smallestGroup(Course $course): ?Group
+    /** Un formateur ne voit que ses groupes : un inscrit sans groupe ne serait suivi par personne. */
+    private function smallestGroup(Course $course): Group
     {
-        return $course->groups()->withCount('enrollments')->orderBy('enrollments_count')->first();
+        return $course->groups()->withCount('enrollments')->orderBy('enrollments_count')->first()
+            ?? $course->groups()->create(['name' => __('Groupe 1'), 'trainer_id' => $course->owner_id]);
     }
 }

@@ -148,6 +148,9 @@ WHERE  i.note > (SELECT AVG(j.note)
 
 La sous-requête est **corrélée** : elle dépend de la ligne en cours.
 MD],
+                'fiche' => ['Aide-mémoire SQL', 'document', 5, <<<'MD'
+Deux pages à relire avant le quiz : l'ordre de calcul d'une requête, les jointures, les agrégats et `NULL`.
+MD],
                 'quiz-sql' => ['Quiz : SQL', 'quiz', 12, 'quiz:sql'],
             ],
             'Garantir la cohérence' => [

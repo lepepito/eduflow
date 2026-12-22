@@ -2,6 +2,7 @@
 
 namespace App\Domain\Content\Actions;
 
+use App\Domain\Content\Jobs\PrepareStreaming;
 use App\Domain\Content\Models\Media;
 use App\Domain\Content\Models\Upload;
 use App\Models\User;
@@ -93,7 +94,7 @@ final class ReceiveUpload
 
         $disk->move($path, "{$path}.{$extension}");
 
-        return DB::transaction(function () use ($upload, $path, $extension, $mime, $duration): Media {
+        $media = DB::transaction(function () use ($upload, $path, $extension, $mime, $duration): Media {
             $media = Media::create([
                 'institution_id' => $upload->user->institution_id,
                 'owner_id' => $upload->user_id,
@@ -108,6 +109,9 @@ final class ReceiveUpload
 
             return $media;
         });
+        PrepareStreaming::start($media);
+
+        return $media;
     }
 
     private function folder(Upload $upload): string

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Assessment\Models\ExamRoom;
 use App\Domain\Assessment\Services\GradingQueue;
+use App\Domain\Community\Models\Conversation;
 use App\Domain\Grades\Enums\AppealStatus;
 use App\Domain\Grades\Models\Appeal;
 use App\Domain\Identity\Enums\Role;
@@ -28,6 +29,8 @@ class HandleInertiaRequests extends Middleware
             'locale' => app()->getLocale(),
             'auth' => ['user' => fn () => $this->user($request->user())],
             'unread' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
+            // Conversations où l'on m'a écrit depuis ma dernière lecture. Null : pas de messagerie sans établissement.
+            'mail' => fn () => $request->user()?->institution_id === null ? null : Conversation::unreadBy($request->user())->count(),
             // Pastilles du menu : ce qui attend cette personne.
             'pending' => fn () => $this->pending($request->user()),
         ];

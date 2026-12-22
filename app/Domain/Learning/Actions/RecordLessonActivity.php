@@ -5,6 +5,7 @@ namespace App\Domain\Learning\Actions;
 use App\Domain\Catalog\Models\Course;
 use App\Domain\Catalog\Models\Enrollment;
 use App\Domain\Catalog\Models\Lesson;
+use App\Domain\Learning\Events\ProgressMade;
 use App\Domain\Learning\Models\LessonProgress;
 use App\Models\User;
 
@@ -50,6 +51,7 @@ final class RecordLessonActivity
 
         if ($newlyCompleted) {
             ($this->refreshProgress)($course, $user);
+            ProgressMade::dispatch($user, $course);
         }
 
         return $progress;

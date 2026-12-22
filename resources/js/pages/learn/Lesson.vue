@@ -11,12 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { formatDateTime, formatDuration, formatScore } from '@/lib/format';
 import { http } from '@/lib/http';
+import { LICENSES } from '@/lib/licenses';
 import exam from '@/routes/exam';
 import learn from '@/routes/learn';
 import type { CourseCard, LearnerEvaluation, LessonType, OutlineModule, RuleNode } from '@/types';
 
 const RichText = defineAsyncComponent(() => import('@/components/editor/RichText.vue'));
 const VideoPlayer = defineAsyncComponent(() => import('@/components/learn/VideoPlayer.vue'));
+const DocumentViewer = defineAsyncComponent(() => import('@/components/DocumentViewer.vue'));
 
 const props = defineProps<{
     course: CourseCard;
@@ -117,12 +119,18 @@ onUnmounted(() => window.clearInterval(timer));
                         @completed="videoCompleted"
                     />
                 </div>
-                <iframe
+                <DocumentViewer
                     v-else-if="lesson.type === 'document' && media"
-                    :src="media.url"
+                    :key="media.id"
+                    class="mt-6"
+                    :url="media.url"
                     :title="media.title"
-                    class="mt-6 h-[75vh] w-full border border-rule-strong"
+                    :watermark="media.watermark"
+                    :download="media.download"
                 />
+                <p v-if="media && media.license !== 'own'" class="mt-2 text-sm text-ink-soft">
+                    {{ $t('Crédit : :credit', { credit: $join(media.credit, $t(LICENSES[media.license])) }) }}
+                </p>
 
                 <section v-if="quiz" class="mt-8 border border-rule-strong p-6">
                     <p>

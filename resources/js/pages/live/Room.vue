@@ -19,6 +19,7 @@ import { toast } from 'vue-sonner';
 import AppLogo from '@/components/AppLogo.vue';
 import ConfirmButton from '@/components/ConfirmButton.vue';
 import StatusTag from '@/components/StatusTag.vue';
+import StreamVideo from '@/components/StreamVideo.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -45,7 +46,7 @@ const props = defineProps<{
     consented: boolean;
     messages: LiveMessage[];
     strokes: Stroke[];
-    recording: string | null;
+    recording: { url: string; stream: string | null } | null;
     ice: RTCIceServer[];
 }>();
 
@@ -228,7 +229,7 @@ const say = () => {
                 <p v-else-if="recorder.status.value === 'sent'" class="mt-2 text-pen-green" role="status">
                     {{ $t("L'enregistrement est publié dans le cours.") }}
                 </p>
-                <video v-if="recording" :src="recording" controls class="mt-4 w-full border bg-black" />
+                <StreamVideo v-if="recording" v-bind="recording" class="mt-4" />
                 <Button class="mt-6" as-child><Link :href="back">{{ $t('Retour au cours') }}</Link></Button>
             </template>
             <template v-else-if="state.state === 'live'">

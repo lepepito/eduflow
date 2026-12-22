@@ -10,11 +10,13 @@ use App\Domain\Assessment\Models\Question;
 use App\Domain\Assessment\Models\QuestionBank;
 use App\Domain\Catalog\Actions\EnrollLearner;
 use App\Domain\Catalog\Models\Course;
+use App\Domain\Content\Models\Media;
 use App\Domain\Grades\Enums\GradeStatus;
 use App\Domain\Grades\Models\Grade;
 use App\Domain\Identity\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
@@ -102,4 +104,26 @@ function publishedGrade(Course $course, float $value, ?int $evaluationId = null)
         'status' => GradeStatus::Published,
         'published_at' => now(),
     ]);
+}
+
+/**
+ * Un fichier déjà envoyé, vidéo ou document.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function media(User $owner, string $kind = 'video', array $attributes = []): Media
+{
+    $extension = $kind === 'video' ? 'mp4' : 'pdf';
+    Storage::disk('local')->put("media/{$kind}-1.{$extension}", 'contenu');
+
+    return Media::create([
+        'institution_id' => $owner->institution_id,
+        'owner_id' => $owner->id,
+        'kind' => $kind,
+        'title' => 'Ma ressource',
+        'path' => "media/{$kind}-1.{$extension}",
+        'mime' => $kind === 'video' ? 'video/mp4' : 'application/pdf',
+        'size' => 7,
+        ...$attributes,
+    ])->fresh();
 }

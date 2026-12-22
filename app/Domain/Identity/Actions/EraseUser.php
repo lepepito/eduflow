@@ -23,6 +23,7 @@ final class EraseUser
             $user->notifications()->delete();
             $user->accommodation()->delete();
             DB::table('video_notes')->where('user_id', $user->id)->delete();
+            DB::table('private_messages')->where('user_id', $user->id)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
 
             $user->forceFill([

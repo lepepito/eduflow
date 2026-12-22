@@ -6,6 +6,7 @@ use App\Domain\Content\Models\Media;
 use App\Domain\Identity\Enums\Role;
 use App\Domain\Identity\Models\ActivityLog;
 use App\Domain\Identity\Notifications\AppNotice;
+use App\Domain\Learning\Events\ProgressMade;
 use App\Domain\Live\Actions\RecordAttendance;
 use App\Domain\Live\Events\LiveMessagePosted;
 use App\Domain\Live\Events\LiveSessionChanged;
@@ -43,7 +44,7 @@ class LiveRoomController extends Controller
             'consented' => $session->attendances()->where('user_id', $user->id)->value('consented_at') !== null,
             'messages' => $this->messages($session, $isHost ? 0 : $session->roomOf($user)),
             'strokes' => $this->strokes($session, $isHost ? 0 : $session->roomOf($user)),
-            'recording' => $session->recording?->signedUrl($user),
+            'recording' => $session->recording === null ? null : ['url' => $session->recording->signedUrl($user), 'stream' => $session->recording->streamUrl($user)],
             'ice' => config('eduflow.ice_servers'),
         ]);
     }
@@ -73,6 +74,9 @@ class LiveRoomController extends Controller
             $session->update(['closed_at' => now(), 'breakouts' => null]);
             ActivityLog::record('live.closed', $session->course, ['title' => $session->title]);
             LiveSessionChanged::dispatch($session);
+            // La présence peut rapporter un badge : le calcul se fait une fois la réponse partie.
+            dispatch(fn () => User::whereIn('id', $session->attendances()->select('user_id'))->get()
+                ->each(fn (User $learner) => ProgressMade::dispatch($learner, $session->course)))->afterResponse();
         }
 
         return response()->json(LiveSessionChanged::state($session));

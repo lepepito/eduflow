@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Trainer;
 
 use App\Domain\Assessment\Enums\EvaluationKind;
+use App\Domain\Assessment\Models\Question;
 use App\Domain\Catalog\Enums\LessonType;
 use App\Domain\Catalog\Models\Course;
 use App\Domain\Catalog\Models\Lesson;
@@ -40,17 +41,22 @@ class LessonController extends Controller
         return Inertia::render('teach/LessonEditor', [
             'course' => CourseController::header($course),
             'lesson' => [
-                ...$lesson->only('id', 'key', 'title', 'type', 'content', 'evaluation_id', 'duration_min', 'is_required', 'unlock_rule'),
+                ...$lesson->only('id', 'key', 'title', 'type', 'content', 'evaluation_id', 'duration_min', 'is_required', 'unlock_rule', 'themes'),
                 'module' => $lesson->module->title,
             ],
             'media' => $media === null ? null : [
-                ...$media->only('id', 'kind', 'title', 'size', 'duration_s', 'captions'),
+                ...$media->only('id', 'kind', 'title', 'size', 'duration_s', 'captions', 'is_protected', 'license', 'credit', 'is_shared'),
+                'is_mine' => $media->owner_id === $request->user()->id,
+                'watermark' => $media->watermark($request->user()),
+                ...MediaController::streaming($media),
                 'url' => $media->signedUrl($request->user()),
+                'stream' => $media->streamUrl($request->user()),
                 'chapters' => ChapterList::format($media->chapters),
             ],
-            'library' => Media::whereIn('kind', ['video', 'document'])->where('owner_id', $request->user()->id)->latest()->get(['id', 'title', 'kind']),
+            'library' => Media::usableBy($request->user())->latest()->get(['id', 'title', 'kind']),
             'quizzes' => $course->evaluations()->where('kind', EvaluationKind::Quiz)->orderBy('title')->get(['id', 'title']),
             'references' => ContentController::references($course, $version),
+            'themes' => Question::whereRelation('bank', 'course_id', $course->id)->where('is_active', true)->distinct()->orderBy('theme')->pluck('theme')->filter()->values(),
         ]);
     }
 
@@ -60,11 +66,13 @@ class LessonController extends Controller
         $lesson->update($request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:150'],
             'content' => ['sometimes', 'nullable', 'array'],
-            'media_id' => ['sometimes', 'nullable', Rule::exists('media', 'id')->where('institution_id', $course->institution_id)],
+            'media_id' => ['sometimes', 'nullable', Rule::in(Media::usableBy($request->user())->pluck('id'))],
             'evaluation_id' => ['sometimes', 'nullable', Rule::exists('evaluations', 'id')->where('course_id', $course->id)],
             'duration_min' => ['sometimes', 'integer', 'min:1', 'max:600'],
             'is_required' => ['sometimes', 'boolean'],
             'unlock_rule' => ['sometimes', 'nullable', 'array', ContentController::validRule(...)],
+            'themes' => ['sometimes', 'nullable', 'array', 'max:20'],
+            'themes.*' => ['string', 'max:100'],
         ]));
 
         return response()->json(['saved_at' => now()]);

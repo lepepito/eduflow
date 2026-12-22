@@ -7,6 +7,7 @@ use App\Domain\Community\Models\ForumPost;
 use App\Domain\Community\Models\ForumThread;
 use App\Domain\Identity\Enums\Role;
 use App\Domain\Identity\Notifications\AppNotice;
+use App\Domain\Learning\Events\ProgressMade;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -126,6 +127,7 @@ class ForumController extends Controller
         abort_unless($thread->course_id === $course->id && $post->thread_id === $thread->id, 404);
 
         $thread->update(['solution_post_id' => $thread->solution_post_id === $post->id ? null : $post->id]);
+        ProgressMade::dispatch($post->user, $course);
 
         return back();
     }

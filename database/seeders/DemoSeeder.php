@@ -17,6 +17,7 @@ use App\Domain\Catalog\Actions\EnrollLearner;
 use App\Domain\Catalog\Enums\EnrollmentSource;
 use App\Domain\Catalog\Enums\VersionStatus;
 use App\Domain\Catalog\Models\Course;
+use App\Domain\Catalog\Models\Enrollment;
 use App\Domain\Catalog\Models\Lesson;
 use App\Domain\Catalog\Models\Program;
 use App\Domain\Commerce\Actions\PlaceOrder;
@@ -24,8 +25,12 @@ use App\Domain\Commerce\Actions\SettleOrder;
 use App\Domain\Commerce\Gateways\SimulatedGateway;
 use App\Domain\Commerce\Models\Coupon;
 use App\Domain\Commerce\Models\Offer;
+use App\Domain\Community\Actions\SendPrivateMessage;
 use App\Domain\Community\Models\Announcement;
+use App\Domain\Community\Models\Conversation;
+use App\Domain\Content\Enums\StreamingStatus;
 use App\Domain\Content\Models\Media;
+use App\Domain\Content\Services\Ffmpeg;
 use App\Domain\Grades\Actions\PublishGrades;
 use App\Domain\Grades\Actions\RectifyGrade;
 use App\Domain\Grades\Actions\RefreshFinalGrade;
@@ -35,8 +40,10 @@ use App\Domain\Grades\Models\Grade;
 use App\Domain\Identity\Enums\Role;
 use App\Domain\Identity\Models\Accommodation;
 use App\Domain\Identity\Models\Institution;
+use App\Domain\Learning\Actions\AwardBadges;
 use App\Domain\Learning\Actions\RecordLessonActivity;
 use App\Domain\Learning\Models\LessonProgress;
+use App\Domain\Learning\Services\Scoreboard;
 use App\Domain\Live\Models\LiveSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -115,7 +122,9 @@ class DemoSeeder extends Seeder
         $this->liveClasses();
         $this->commerce();
         $this->community();
+        $this->messages();
         $this->showcaseLearner();
+        $this->rewards();
 
         Auth::logout();
     }
@@ -235,6 +244,23 @@ class DemoSeeder extends Seeder
             ['lesson_completed' => $this->lessons['secu.csrf']->key],
         ]]]);
 
+        // Thèmes expliqués par chaque leçon : ils servent à dire quoi revoir après une copie (A5).
+        foreach ([
+            'Modélisation' => ['bdd.besoin', 'bdd.mcd'],
+            'Normalisation' => ['bdd.df', 'bdd.nf'],
+            'SQL' => ['bdd.select', 'bdd.join', 'bdd.agg', 'bdd.fiche'],
+            'Transactions' => ['bdd.tx'],
+            'Complexité' => ['algo.cx', 'algo.tri'],
+            'Structures' => ['algo.arb', 'algo.hash'],
+            'Sous-réseaux' => ['res.ip'],
+            'Transport' => ['res.tcp'],
+            'Web' => ['res.http'],
+        ] as $theme => $keys) {
+            foreach ($keys as $key) {
+                $this->lessons[$key]->update(['themes' => [$theme]]);
+            }
+        }
+
         $this->courses['secu']->gradingComponents()->create(['kind' => 'evaluation', 'evaluation_id' => $this->quizzes['secu']->id, 'label' => 'Quiz final', 'weight' => 100]);
         foreach (['xls', 'oral'] as $key) {
             $this->courses[$key]->gradingComponents()->create(['kind' => 'participation', 'label' => 'Leçons terminées', 'weight' => 100]);
@@ -260,12 +286,35 @@ class DemoSeeder extends Seeder
                     'duration_min' => $minutes,
                     'content' => $isQuiz ? null : RichText::toDocument($body),
                     'evaluation_id' => $isQuiz ? $this->quizzes[Str::after($body, 'quiz:')]->id : null,
-                    'media_id' => $type === 'video' ? $this->video($course)->id : null,
+                    'media_id' => match ($type) {
+                        'video' => $this->video($course)->id,
+                        'document' => $this->document($course)->id,
+                        default => null,
+                    },
+                    // La fiche est un complément : elle ne compte pas dans la progression.
+                    'is_required' => $type !== 'document',
                 ]);
             }
         }
 
         $course->update(['current_version_id' => $version->id]);
+    }
+
+    private function document(Course $course): Media
+    {
+        Storage::disk('local')->put('media/aide-memoire-sql.pdf', file_get_contents(__DIR__.'/assets/aide-memoire-sql.pdf'));
+
+        return Media::create([
+            'institution_id' => $course->institution_id,
+            'owner_id' => $course->owner_id,
+            'kind' => 'document',
+            'title' => 'Aide-mémoire SQL',
+            'path' => 'media/aide-memoire-sql.pdf',
+            'mime' => 'application/pdf',
+            'size' => filesize(__DIR__.'/assets/aide-memoire-sql.pdf'),
+            'is_protected' => true,
+            'is_shared' => true,
+        ]);
     }
 
     private function video(Course $course): Media
@@ -287,6 +336,20 @@ class DemoSeeder extends Seeder
         foreach ([0 => 'Introduction', 7 => 'Écouter le métier', 21 => 'Les entités', 39 => 'Les associations', 56 => 'Les cardinalités', 71 => 'Le cas de la date', 84 => 'À retenir'] as $second => $title) {
             $media->chapters()->create(['at_seconds' => $second, 'title' => $title]);
         }
+
+        // Qualités préparées d'avance : la démonstration de la diffusion adaptative marche sans ffmpeg.
+        $renditions = [];
+
+        foreach ([360 => 640, 540 => 960] as $height => $width) {
+            foreach (['m3u8', 'mp4'] as $extension) {
+                Storage::disk('local')->put("{$media->streamFolder()}/{$height}p.{$extension}", file_get_contents(__DIR__."/assets/modele-entite-association/{$height}p.{$extension}"));
+            }
+
+            $rates = Ffmpeg::bandwidth(file_get_contents(__DIR__."/assets/modele-entite-association/{$height}p.m3u8"));
+            $renditions[] = ['height' => $height, 'width' => $width, 'bandwidth' => $rates['bandwidth'], 'average' => $rates['average']];
+        }
+
+        $media->update(['streaming' => StreamingStatus::Ready, 'streaming_percent' => 100, 'renditions' => $renditions]);
 
         return $media;
     }
@@ -619,6 +682,44 @@ class DemoSeeder extends Seeder
                     $thread->update(['solution_post_id' => $post->id]);
                 }
             }
+        }
+    }
+
+    /** Barème et badges du cours principal, puis les badges que chacun a déjà gagnés. */
+    private function rewards(): void
+    {
+        $course = $this->courses['bdd'];
+        $course->update(['points' => Scoreboard::DEFAULTS]);
+
+        foreach ([
+            ['Premiers pas', 'lesson', 3, 'book', 'blue'],
+            ['Quiz en poche', 'quiz', 2, 'check', 'green'],
+            ['Cent points', 'points', 100, 'star', 'red'],
+            ['Entraide', 'solution', 1, 'handshake', 'amber'],
+            ['Toujours là', 'live', 3, 'calendar', 'blue'],
+        ] as [$title, $criterion, $threshold, $icon, $tone]) {
+            $course->badges()->create(compact('title', 'criterion', 'threshold', 'icon', 'tone'));
+        }
+
+        $this->at('-1 day', fn () => $course->enrollments()->with('user')->get()
+            ->each(fn (Enrollment $enrollment) => app(AwardBadges::class)($enrollment->user, $course)));
+    }
+
+    /** Messagerie : une conversation en cours avec le formateur, et des messages qui attendent d'être lus. */
+    private function messages(): void
+    {
+        $send = app(SendPrivateMessage::class);
+
+        foreach ([
+            ['-1 day 18:20', $this->salma, $this->trainer, 'Bonsoir Monsieur, dans l\'exercice 3, je ne vois pas pourquoi on décompose la table Emprunt. Elle est déjà en 2FN, non ?'],
+            ['-1 day 19:05', $this->trainer, $this->salma, 'Bonsoir Salma. Elle est en 2FN, oui. Mais regardez la ville de l\'adhérent : elle dépend du code postal, pas de l\'emprunt. C\'est ce qui empêche la 3FN.'],
+            ['-1 day 19:12', $this->salma, $this->trainer, 'D\'accord, c\'est la dépendance transitive ! Merci beaucoup.'],
+            ['-1 day 19:14', $this->trainer, $this->salma, 'Exactement. On en reparle à la prochaine classe en direct, venez avec votre schéma.'],
+            ['-3 hours', $this->manager, $this->trainer, 'Bonjour Karim, l\'Amphi 1 et la salle B12 sont confirmés pour l\'examen final.'],
+            ['-2 hours', $this->learners[0], $this->salma, 'Salut Salma, tu as ton schéma de la bibliothèque ? J\'hésite entre une association et une entité pour l\'emprunt.'],
+            ['-70 minutes', $this->learners[1], $this->trainer, 'Bonjour Monsieur, je serai dans le train pendant la classe en direct. La rediffusion sera disponible ce soir ?'],
+        ] as [$when, $from, $to, $body]) {
+            $this->at($when, fn () => $send(Conversation::between($from, $to), $from, $body));
         }
     }
 

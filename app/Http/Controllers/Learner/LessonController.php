@@ -98,6 +98,7 @@ class LessonController extends Controller
         $outline = new CourseOutline($course, $course->currentVersion, $user);
         $lesson = $course->currentVersion->modules->flatMap->lessons->firstWhere('key', $key);
         abort_if($lesson === null, 404);
+        $lesson->loadMissing('media', 'evaluation');
 
         return [$lesson, $outline];
     }
@@ -112,6 +113,11 @@ class LessonController extends Controller
             'kind' => $media->kind,
             'title' => $media->title,
             'url' => $media->signedUrl($user),
+            'stream' => $media->streamUrl($user),
+            'watermark' => $media->watermark($user),
+            'download' => $media->kind === 'document' && ! $media->is_protected ? $media->signedUrl($user, download: true) : null,
+            'credit' => $media->credit,
+            'license' => $media->license->value,
             'duration_s' => $media->duration_s,
             'captions' => $media->captions,
             'chapters' => $media->chapters()->get(['at_seconds', 'title']),

@@ -10,6 +10,7 @@ use App\Domain\Catalog\Models\AccessCode;
 use App\Domain\Catalog\Models\Course;
 use App\Domain\Catalog\Models\Enrollment;
 use App\Domain\Catalog\Models\Group;
+use App\Domain\Community\Models\Announcement;
 use App\Domain\Identity\Enums\Role;
 use App\Domain\Identity\Notifications\AppNotice;
 use App\Http\Controllers\Controller;
@@ -40,6 +41,7 @@ class LearnerController extends Controller
                 ->values()
                 ->map(fn (Enrollment $e) => [
                     'id' => $e->id,
+                    'user_id' => $e->user_id,
                     ...$e->user->only('name', 'email', 'registration_number'),
                     'group' => $e->group->only('id', 'name'),
                     'status' => $e->status,
@@ -56,6 +58,9 @@ class LearnerController extends Controller
                     'is_usable' => $code->isUsable(),
                 ]),
             'seats_left' => $course->seatsLeft(),
+            'announcements' => Announcement::where('course_id', $course->id)->where('author_id', $user->id)->with('group:id,name')->latest()->limit(5)->get()
+                ->map(fn (Announcement $a) => [...$a->only('id', 'title', 'created_at'), 'group' => $a->group?->name]),
+            'can_reach_all' => $user->can('update', $course),
         ]);
     }
 

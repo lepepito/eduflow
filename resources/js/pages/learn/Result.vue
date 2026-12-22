@@ -2,9 +2,12 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import CopyRow from '@/components/CopyRow.vue';
+import type { AdviceItem } from '@/components/learn/Advice.vue';
+import Advice from '@/components/learn/Advice.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import QuestionReview from '@/components/questions/QuestionReview.vue';
 import ScoreMark from '@/components/ScoreMark.vue';
+import SectionTitle from '@/components/SectionTitle.vue';
 import { Button } from '@/components/ui/button';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import exam from '@/routes/exam';
@@ -22,6 +25,7 @@ const props = defineProps<{
         score: number | null;
     };
     questions: GradedQuestion[] | null;
+    advice: AdviceItem[];
     lesson_key: string | null;
     can_retry: boolean;
 }>();
@@ -73,7 +77,14 @@ const tone = (question: GradedQuestion) =>
         >
     </section>
 
-    <div v-else class="border border-rule-strong">
+    <section v-if="advice.length" class="mb-10 max-w-2xl">
+        <SectionTitle
+            :title="$t('À revoir avant de continuer')"
+            :description="$t('Ces leçons expliquent les questions où vous avez perdu le plus de points.')"
+        />
+        <Advice :items="advice" :course="evaluation.course.slug" />
+    </section>
+    <div v-if="questions" class="border border-rule-strong">
         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-rule-strong px-5 py-5 sm:px-7">
             <p class="max-w-[50ch] text-lg">
                 {{

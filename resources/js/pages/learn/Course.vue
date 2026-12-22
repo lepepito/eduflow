@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { MessagesSquare } from '@lucide/vue';
+import { Mail, MessagesSquare } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CourseCover from '@/components/CourseCover.vue';
+import type { AdviceItem } from '@/components/learn/Advice.vue';
+import Advice from '@/components/learn/Advice.vue';
 import CourseOutlineNav from '@/components/learn/CourseOutlineNav.vue';
 import EvaluationRow from '@/components/learn/EvaluationRow.vue';
 import LiveRow from '@/components/learn/LiveRow.vue';
+import type { RewardsData } from '@/components/learn/Rewards.vue';
+import Rewards from '@/components/learn/Rewards.vue';
 import SectionTitle from '@/components/SectionTitle.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,17 +26,26 @@ import { formatDate, formatScore } from '@/lib/format';
 import type { LiveSummary } from '@/live/types';
 import forum from '@/routes/forum';
 import learn from '@/routes/learn';
+import messages from '@/routes/messages';
 import type { CourseCard, LearnerEvaluation, OutlineModule } from '@/types';
 
 const props = defineProps<{
     course: CourseCard;
-    enrollment: { percent: number; group: string | null; trainer: string | null; ends_at: string | null };
+    enrollment: {
+        percent: number;
+        group: string | null;
+        trainer: string | null;
+        trainer_id: number;
+        ends_at: string | null;
+    };
     modules: OutlineModule[];
     next: { key: string; title: string } | null;
     evaluations: LearnerEvaluation[];
     live: LiveSummary[];
     grading: { label: string; weight: number }[];
     pass_mark: number;
+    advice: AdviceItem[];
+    rewards: RewardsData | null;
 }>();
 const totalWeight = computed(() => props.grading.reduce((sum, component) => sum + Number(component.weight), 0));
 const isLeaving = ref(false);
@@ -63,6 +76,11 @@ const isLeaving = ref(false);
                 <Button variant="outline" as-child
                     ><Link :href="forum.index(course.slug)"><MessagesSquare />{{ $t('Forum') }}</Link></Button
                 >
+                <Button variant="outline" as-child
+                    ><Link :href="messages.index({ query: { to: enrollment.trainer_id } })"
+                        ><Mail />{{ $t('Écrire au formateur') }}</Link
+                    ></Button
+                >
             </div>
         </div>
     </header>
@@ -79,11 +97,19 @@ const isLeaving = ref(false);
                     <LiveRow v-for="item in live" :key="item.id" :session="item" />
                 </ul>
             </section>
+            <section v-if="advice.length">
+                <SectionTitle :title="$t('À revoir')" :description="$t('D\'après vos dernières copies corrigées.')" />
+                <Advice :items="advice" :course="course.slug" />
+            </section>
             <section v-if="evaluations.length">
                 <SectionTitle :title="$t('Évaluations')" />
                 <ul class="border-t border-rule-strong">
                     <EvaluationRow v-for="evaluation in evaluations" :key="evaluation.id" :evaluation="evaluation" />
                 </ul>
+            </section>
+            <section v-if="rewards">
+                <SectionTitle :title="$t('Points et badges')" />
+                <Rewards :rewards="rewards" />
             </section>
             <section v-if="grading.length">
                 <SectionTitle :title="$t('Note finale')" />

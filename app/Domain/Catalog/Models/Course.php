@@ -7,6 +7,7 @@ use App\Domain\Catalog\Enums\AssessmentMode;
 use App\Domain\Catalog\Enums\VersionStatus;
 use App\Domain\Community\Models\ForumThread;
 use App\Domain\Grades\Models\GradingComponent;
+use App\Domain\Learning\Models\Badge;
 use App\Models\User;
 use App\Support\Tenancy\BelongsToInstitution;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -34,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $price_cents
  * @property AssessmentMode $assessment_mode
  * @property string $pass_mark
+ * @property array<string, int>|null $points Points par activité (E3). Null : le cours n'en donne pas.
  */
 #[Unguarded]
 class Course extends Model
@@ -59,6 +61,7 @@ class Course extends Model
             'assessment_mode' => AssessmentMode::class,
             'is_listed' => 'boolean',
             'pass_mark' => 'decimal:2',
+            'points' => 'array',
         ];
     }
 
@@ -139,6 +142,12 @@ class Course extends Model
     public function threads(): HasMany
     {
         return $this->hasMany(ForumThread::class);
+    }
+
+    /** @return HasMany<Badge, $this> */
+    public function badges(): HasMany
+    {
+        return $this->hasMany(Badge::class);
     }
 
     /** Cours visibles au catalogue : publiés et référencés. */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { useClipboard } from '@vueuse/core';
-import { BellRing, Copy, EllipsisVertical, FileUp, Trash2, UserPlus } from '@lucide/vue';
+import { BellRing, Copy, EllipsisVertical, FileUp, Mail, Megaphone, Trash2, UserPlus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import Field from '@/components/Field.vue';
@@ -30,11 +30,14 @@ import {
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Progress } from '@/components/ui/progress';
+import { Textarea } from '@/components/ui/textarea';
 import { formatDate, formatRelative } from '@/lib/format';
+import messages from '@/routes/messages';
 import teach from '@/routes/teach';
 
 type Learner = {
     id: number;
+    user_id: number;
     name: string;
     email: string;
     registration_number: string | null;
@@ -58,6 +61,8 @@ const props = defineProps<{
         is_usable: boolean;
     }[];
     seats_left: number | null;
+    announcements: { id: number; title: string; created_at: string; group: string | null }[];
+    can_reach_all: boolean;
 }>();
 
 const slug = props.course.slug;
@@ -89,6 +94,21 @@ const runImport = () =>
         onSuccess: () => {
             report.value = (page.flash as { import?: Report }).import ?? null;
             importing.reset('file');
+        },
+    });
+
+const isAnnouncing = ref(false);
+const announcing = useForm<{ title: string; body: string; group_id: number | null }>({
+    title: '',
+    body: '',
+    group_id: props.can_reach_all ? null : (props.groups[0]?.id ?? null),
+});
+const announce = () =>
+    announcing.submit(teach.announcements.store(slug), {
+        ...keep,
+        onSuccess: () => {
+            announcing.reset();
+            isAnnouncing.value = false;
         },
     });
 
@@ -136,9 +156,48 @@ const params = (learner: Learner) => ({ course: slug, enrollment: learner.id });
                     {{ item.name }} ({{ item.enrollments_count }})
                 </option>
             </NativeSelect>
+            <Dialog v-model:open="isAnnouncing">
+                <DialogTrigger as-child
+                    ><Button variant="outline" class="ms-auto"><Megaphone />{{ $t('Annoncer') }}</Button></DialogTrigger
+                >
+                <DialogContent>
+                    <form class="grid gap-5" @submit.prevent="announce">
+                        <DialogHeader>
+                            <DialogTitle>{{ $t('Faire une annonce') }}</DialogTitle>
+                            <DialogDescription>{{
+                                $t("Elle s'affiche sur l'accueil des apprenants, qui sont aussi prévenus.")
+                            }}</DialogDescription>
+                        </DialogHeader>
+                        <Field :label="$t('Pour')" for="target" :error="announcing.errors.group_id"
+                            ><NativeSelect id="target" v-model="announcing.group_id"
+                                ><option v-if="can_reach_all" :value="null">{{ $t('Tout le cours') }}</option>
+                                <option v-for="item in groups" :key="item.id" :value="item.id">
+                                    {{ item.name }}
+                                </option></NativeSelect
+                            ></Field
+                        >
+                        <Field :label="$t('Titre')" for="announcement-title" :error="announcing.errors.title"
+                            ><Input id="announcement-title" v-model="announcing.title" required maxlength="150"
+                        /></Field>
+                        <Field :label="$t('Texte')" for="announcement-body" :error="announcing.errors.body"
+                            ><Textarea
+                                id="announcement-body"
+                                v-model="announcing.body"
+                                required
+                                maxlength="3000"
+                                class="min-h-32"
+                        /></Field>
+                        <DialogFooter
+                            ><Button type="submit" :disabled="announcing.processing">{{
+                                $t("Publier l'annonce")
+                            }}</Button></DialogFooter
+                        >
+                    </form>
+                </DialogContent>
+            </Dialog>
             <Dialog v-model:open="isAdding">
                 <DialogTrigger as-child
-                    ><Button class="ms-auto"><UserPlus />{{ $t('Inscrire') }}</Button></DialogTrigger
+                    ><Button><UserPlus />{{ $t('Inscrire') }}</Button></DialogTrigger
                 >
                 <DialogContent class="max-h-[90svh] overflow-y-auto">
                     <DialogHeader>
@@ -265,6 +324,10 @@ const params = (learner: Learner) => ({ course: slug, enrollment: learner.id });
                                 ></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
                                     <DropdownMenuItem
+                                        @select="router.visit(messages.index.url({ query: { to: learner.user_id } }))"
+                                        ><Mail />{{ $t('Écrire un message') }}</DropdownMenuItem
+                                    >
+                                    <DropdownMenuItem
                                         @select="router.post(teach.learners.nudge.url(params(learner)), {}, keep)"
                                         ><BellRing />{{ $t('Envoyer un rappel') }}</DropdownMenuItem
                                     >
@@ -369,34 +432,61 @@ const params = (learner: Learner) => ({ course: slug, enrollment: learner.id });
                     }}</Button>
                 </form>
             </section>
-            <section>
-                <SectionTitle :title="$t('Mes groupes')" />
-                <ul class="border-t border-rule-strong">
-                    <li v-for="item in groups" :key="item.id" class="flex justify-between border-b py-3">
-                        <span class="font-medium">{{ item.name }}</span
-                        ><span class="text-sm text-ink-soft">{{
-                            $tn(item.enrollments_count, ':count inscrit', ':count inscrits')
-                        }}</span>
-                    </li>
-                </ul>
-                <form
-                    class="mt-4"
-                    @submit.prevent="
-                        newGroup.submit(teach.groups.store(slug), { ...keep, onSuccess: () => newGroup.reset() })
-                    "
-                >
-                    <Field :label="$t('Nouveau groupe')" for="group-name" :error="newGroup.errors.name"
-                        ><div class="flex gap-2">
-                            <Input id="group-name" v-model="newGroup.name" required maxlength="100" /><Button
-                                type="submit"
-                                variant="outline"
-                                :disabled="newGroup.processing"
-                                >{{ $t('Créer') }}</Button
+            <div class="space-y-12">
+                <section v-if="announcements.length">
+                    <SectionTitle :title="$t('Mes annonces')" />
+                    <ul class="border-t border-rule-strong">
+                        <li v-for="item in announcements" :key="item.id" class="flex items-center gap-3 border-b py-3">
+                            <span class="min-w-0 flex-1"
+                                ><span class="block truncate font-medium">{{ item.title }}</span
+                                ><span class="block text-sm text-ink-soft">{{
+                                    $join(item.group ?? $t('Tout le cours'), formatRelative(item.created_at))
+                                }}</span></span
                             >
-                        </div></Field
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                :aria-label="$t('Retirer l\'annonce « :title »', { title: item.title })"
+                                @click="
+                                    router.delete(
+                                        teach.announcements.destroy.url({ course: slug, announcement: item.id }),
+                                        keep,
+                                    )
+                                "
+                                ><Trash2
+                            /></Button>
+                        </li>
+                    </ul>
+                </section>
+                <section>
+                    <SectionTitle :title="$t('Mes groupes')" />
+                    <ul class="border-t border-rule-strong">
+                        <li v-for="item in groups" :key="item.id" class="flex justify-between border-b py-3">
+                            <span class="font-medium">{{ item.name }}</span
+                            ><span class="text-sm text-ink-soft">{{
+                                $tn(item.enrollments_count, ':count inscrit', ':count inscrits')
+                            }}</span>
+                        </li>
+                    </ul>
+                    <form
+                        class="mt-4"
+                        @submit.prevent="
+                            newGroup.submit(teach.groups.store(slug), { ...keep, onSuccess: () => newGroup.reset() })
+                        "
                     >
-                </form>
-            </section>
+                        <Field :label="$t('Nouveau groupe')" for="group-name" :error="newGroup.errors.name"
+                            ><div class="flex gap-2">
+                                <Input id="group-name" v-model="newGroup.name" required maxlength="100" /><Button
+                                    type="submit"
+                                    variant="outline"
+                                    :disabled="newGroup.processing"
+                                    >{{ $t('Créer') }}</Button
+                                >
+                            </div></Field
+                        >
+                    </form>
+                </section>
+            </div>
         </div>
     </template>
 </template>

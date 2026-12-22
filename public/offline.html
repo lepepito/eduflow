@@ -98,7 +98,14 @@
             document.documentElement.lang = locale;
             document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
             document.getElementById('title').textContent = title;
-            window.addEventListener('online', () => location.reload());
+            // Le navigateur annonce parfois un réseau qui ne mène nulle part : on ne recharge que si le serveur répond.
+            window.addEventListener('online', async () => {
+                const answer = await fetch('/up', { cache: 'no-store' }).catch(() => null);
+
+                if (answer?.ok) {
+                    location.reload();
+                }
+            });
 
             (async () => {
                 const pages = await caches.open('eduflow-pages-v1');

@@ -51,7 +51,7 @@ const save = () => form.submit(editing.value === 'new' || !editing.value ? admin
         <StatTile :label="$t('Fichiers')" :value="formatBytes(usage.storage)" :detail="$t('vidéos, documents et copies')" />
     </div>
 
-    <div class="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div class="mt-12 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <ColumnChart :title="$t('Revenus')" :value-label="$t('MAD par semaine, sur douze semaines')" :data="chart" :label-every="3" :height="230" :format="(value) => formatNumber(value)" />
         <section>
             <SectionTitle :title="$t('Ce qui se vend')" />
@@ -64,13 +64,13 @@ const save = () => form.submit(editing.value === 'new' || !editing.value ? admin
         </section>
     </div>
 
-    <div class="mt-14 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div class="mt-14 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section>
             <SectionTitle :title="$t('Établissements')" :description="$t('Les données de l\'un ne sont jamais visibles de l\'autre.')"><Button size="sm" variant="outline" @click="open('new')"><Plus />{{ $t('Ajouter') }}</Button></SectionTitle>
             <ul class="border-rule-strong border-t">
                 <li v-for="institution in institutions" :key="institution.id" class="flex flex-wrap items-center gap-x-5 gap-y-1 border-b py-3">
                     <span class="min-w-0 flex-1 basis-48"><span class="block font-medium">{{ institution.name }}</span><span class="text-ink-soft block text-sm">{{ institution.city }}</span></span>
-                    <span class="text-ink-soft text-sm">{{ $tn(institution.users_count, ':count compte', ':count comptes') }}, {{ $t(':count cours', { count: institution.courses_count }) }}, {{ $tn(institution.enrollments, ':count inscription', ':count inscriptions') }}</span>
+                    <span class="text-ink-soft text-sm">{{ $join($tn(institution.users_count, ':count compte', ':count comptes'), $t(':count cours', { count: institution.courses_count }), $tn(institution.enrollments, ':count inscription', ':count inscriptions')) }}</span>
                     <Button variant="ghost" size="sm" @click="open(institution)">{{ $t('Modifier') }}</Button>
                 </li>
             </ul>
@@ -78,7 +78,7 @@ const save = () => form.submit(editing.value === 'new' || !editing.value ? admin
         <section>
             <SectionTitle :title="$t('Dernières commandes')" />
             <ul class="border-rule-strong border-t">
-                <li v-for="order in orders" :key="order.reference" class="flex items-center gap-3 border-b py-2.5"><span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ order.label }}</span><span class="text-ink-soft block text-sm">{{ order.buyer }}, {{ formatRelative(order.created_at) }}</span></span><StatusTag v-if="order.status !== 'paid'" :tone="states[order.status][0]">{{ $t(states[order.status][1]) }}</StatusTag><span class="tabular font-medium">{{ formatMoney(order.total_cents) }}</span></li>
+                <li v-for="order in orders" :key="order.reference" class="flex items-center gap-3 border-b py-2.5"><span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ order.label }}</span><span class="text-ink-soft block text-sm">{{ $join(order.buyer, formatRelative(order.created_at)) }}</span></span><StatusTag v-if="order.status !== 'paid'" :tone="states[order.status][0]">{{ $t(states[order.status][1]) }}</StatusTag><span class="tabular font-medium">{{ formatMoney(order.total_cents) }}</span></li>
             </ul>
         </section>
     </div>

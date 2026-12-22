@@ -37,8 +37,14 @@ const kinds = { quiz: 'Quiz', assignment: 'Devoir', exam: 'Examen' };
             <div class="min-w-0 flex-1 basis-64">
                 <p class="flex flex-wrap items-center gap-2"><span class="font-medium">{{ evaluation.title }}</span><StatusTag v-if="evaluation.status === 'draft'">{{ $t('Brouillon') }}</StatusTag></p>
                 <p class="text-ink-soft text-sm">
-                    {{ $t(kinds[evaluation.kind]) }}, {{ $tn(evaluation.questions, ':count question', ':count questions') }}<template v-if="evaluation.duration_min">, {{ formatDuration(evaluation.duration_min) }}</template
-                    ><template v-if="evaluation.opens_at">, {{ formatDateTime(evaluation.opens_at) }}</template><template v-else-if="evaluation.kind === 'exam'">, {{ $t('date à fixer par le responsable') }}</template>
+                    {{
+                        $join(
+                            $t(kinds[evaluation.kind]),
+                            $tn(evaluation.questions, ':count question', ':count questions'),
+                            evaluation.duration_min && formatDuration(evaluation.duration_min),
+                            evaluation.opens_at ? formatDateTime(evaluation.opens_at) : evaluation.kind === 'exam' && $t('date à fixer par le responsable'),
+                        )
+                    }}
                 </p>
             </div>
             <span v-if="evaluation.submitted" class="text-ink-soft text-sm">{{ $t(':graded sur :total copies notées', { graded: evaluation.graded, total: evaluation.submitted }) }}</span>

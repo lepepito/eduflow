@@ -76,7 +76,7 @@ onUnmounted(() => window.clearInterval(timer));
         <ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{ course.title }}
     </Link>
 
-    <div class="grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div class="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <article class="min-w-0">
             <p class="text-ink-soft">{{ lesson.module }}</p>
             <h1 class="mt-1 text-3xl leading-tight font-bold tracking-tight">{{ lesson.title }}</h1>
@@ -94,8 +94,7 @@ onUnmounted(() => window.clearInterval(timer));
 
                 <section v-if="quiz" class="border-rule-strong mt-8 border p-6">
                     <p>
-                        {{ $tn(quiz.questions, ':count question', ':count questions') }}<template v-if="quiz.duration_min">, {{ formatDuration(quiz.duration_min) }}</template
-                        >. {{ $t('Il faut :score/20 pour valider cette leçon.', { score: formatScore(quiz.pass_score) }) }}
+                        {{ $join($tn(quiz.questions, ':count question', ':count questions'), quiz.duration_min && formatDuration(quiz.duration_min)) }}. {{ $t('Il faut :score/20 pour valider cette leçon.', { score: formatScore(quiz.pass_score) }) }}
                     </p>
                     <p v-if="bestScore !== null" class="mt-3 flex items-baseline gap-3">{{ $t('Votre meilleure note') }} <ScoreMark :value="bestScore" :pass="quiz.pass_score" size="lg" /></p>
                     <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -106,7 +105,7 @@ onUnmounted(() => window.clearInterval(timer));
                     </div>
                     <ul v-if="quiz.history.length" class="mt-6 border-t">
                         <li v-for="attempt in quiz.history" :key="attempt.id" class="flex items-center justify-between gap-4 border-b py-2 last:border-b-0">
-                            <span>{{ $t('Essai :n', { n: attempt.number }) }}<span v-if="attempt.submitted_at" class="text-ink-soft">, {{ formatDateTime(attempt.submitted_at) }}</span></span>
+                            <span>{{ $t('Essai :n', { n: attempt.number }) }}<span v-if="attempt.submitted_at" class="text-ink-soft ms-3">{{ formatDateTime(attempt.submitted_at) }}</span></span>
                             <Link v-if="attempt.status === 'graded'" :href="learn.attempts.show(attempt.id)" class="flex items-baseline gap-4">
                                 <ScoreMark :value="attempt.score" :pass="quiz.pass_score" /><span class="text-pen-blue text-sm underline underline-offset-4">{{ $t('Voir le corrigé') }}</span>
                             </Link>

@@ -17,7 +17,7 @@ const themes = [
     <Head :title="$t('Affichage')" />
     <section>
         <SectionTitle :title="$t('Thème')" />
-        <div class="grid gap-3 sm:grid-cols-3" role="radiogroup" :aria-label="$t('Thème')">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" :aria-label="$t('Thème')">
             <button
                 v-for="theme in themes"
                 :key="theme.value"

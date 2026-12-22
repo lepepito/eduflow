@@ -28,7 +28,7 @@ const user = computed(() => page.props.auth.user!);
             <DropdownMenuLabel class="font-normal">
                 <span class="block font-medium">{{ user.name }}</span>
                 <span class="text-ink-soft block truncate text-sm" dir="ltr">{{ user.email }}</span>
-                <span v-if="user.institution" class="text-ink-soft mt-1 block text-sm">{{ user.institution.name }}, {{ user.institution.city }}</span>
+                <span v-if="user.institution" class="text-ink-soft mt-1 block text-sm">{{ $join(user.institution.name, user.institution.city) }}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem as-child>

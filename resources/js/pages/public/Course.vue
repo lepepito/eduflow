@@ -38,7 +38,7 @@ const facts = computed(() => [
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-8">
         <PageHeader :title="course.title" :description="course.summary ?? undefined" :back="{ label: $t('Catalogue'), href: index() }" />
 
-        <div class="grid gap-x-14 gap-y-10 md:grid-cols-[16rem_minmax(0,1fr)]">
+        <div class="grid grid-cols-1 gap-x-14 gap-y-10 md:grid-cols-[16rem_minmax(0,1fr)]">
             <aside class="md:sticky md:top-8 md:self-start">
                 <CourseCover :title="course.title" :code="course.code" :cover="course.cover" size="lg" class="max-w-52 md:max-w-none" />
                 <p class="mt-5 text-2xl font-bold">{{ course.price_cents === 0 ? $t('Gratuit') : formatMoney(course.price_cents) }}</p>

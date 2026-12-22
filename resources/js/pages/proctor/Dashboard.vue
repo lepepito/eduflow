@@ -20,14 +20,14 @@ defineProps<{ open: RoomSummary[]; upcoming: RoomSummary[]; closed: RoomSummary[
 
     <section v-if="open.length" class="mb-14">
         <SectionTitle :title="$t('En ce moment')" />
-        <ul class="grid gap-6 md:grid-cols-2">
+        <ul class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <li v-for="room in open" :key="room.id" class="border-rule-strong flex flex-col border">
                 <!-- Le tableau noir de la salle -->
                 <div class="flex items-baseline justify-between gap-4 bg-[#15201c] px-5 py-3 text-[#eef3ec]"><strong class="hand text-xl">{{ room.name }}</strong><span class="text-sm">{{ $t('fermeture :date', { date: formatDateTime(room.evaluation.closes_at) }) }}</span></div>
                 <div class="flex flex-1 flex-col p-5">
                     <h3 class="text-lg leading-snug font-bold">{{ room.evaluation.title }}</h3>
-                    <p class="text-ink-soft text-sm">{{ room.course.title }}, {{ formatDuration(room.evaluation.duration_min ?? 0) }}</p>
-                    <p class="mt-3">{{ $tn(room.open, ':count candidat compose', ':count candidats composent') }}, {{ $tn(room.started - room.open, ':count copie remise', ':count copies remises') }}</p>
+                    <p class="text-ink-soft text-sm">{{ $join(room.course.title, formatDuration(room.evaluation.duration_min ?? 0)) }}</p>
+                    <p class="mt-3">{{ $join($tn(room.open, ':count candidat compose', ':count candidats composent'), $tn(room.started - room.open, ':count copie remise', ':count copies remises')) }}</p>
                     <Button class="mt-4 self-start" size="lg" as-child><Link :href="proctor.rooms.show(room.id)">{{ $t('Entrer dans la salle') }}</Link></Button>
                 </div>
             </li>
@@ -41,7 +41,7 @@ defineProps<{ open: RoomSummary[]; upcoming: RoomSummary[]; closed: RoomSummary[
                 <CourseCover :title="room.course.title" :cover="room.course.cover" size="sm" />
                 <div class="min-w-0 flex-1">
                     <Link :href="proctor.rooms.show(room.id)" class="group-hover:text-pen-blue font-medium after:absolute after:inset-0">{{ room.evaluation.title }}</Link>
-                    <p class="text-ink-soft text-sm">{{ room.name }}, {{ formatDateTime(room.evaluation.opens_at) }}</p>
+                    <p class="text-ink-soft text-sm">{{ $join(room.name, formatDateTime(room.evaluation.opens_at)) }}</p>
                 </div>
                 <span class="text-ink-soft text-sm">{{ room.started ? $tn(room.started, ':count copie', ':count copies') : $t(':n places', { n: room.capacity }) }}</span>
             </li>

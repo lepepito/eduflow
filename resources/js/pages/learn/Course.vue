@@ -29,12 +29,12 @@ const isLeaving = ref(false);
 
 <template>
     <Head :title="course.title" />
-    <header class="mb-10 grid items-center gap-x-8 gap-y-5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+    <header class="mb-10 grid grid-cols-1 items-center gap-x-8 gap-y-5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
         <CourseCover :title="course.title" :code="course.code" :cover="course.cover" class="max-w-34" />
         <div>
             <h1 class="text-3xl leading-tight font-bold tracking-tight">{{ course.title }}</h1>
             <p class="text-ink-soft mt-1">
-                {{ enrollment.trainer ?? course.owner }}<template v-if="enrollment.group">, {{ enrollment.group }}</template>
+                {{ $join(enrollment.trainer ?? course.owner, enrollment.group) }}
                 <template v-if="enrollment.ends_at">. {{ $t('Accès jusqu\'au :date', { date: formatDate(enrollment.ends_at) }) }}</template>
             </p>
             <div class="mt-4 flex max-w-md items-center gap-3">
@@ -50,7 +50,7 @@ const isLeaving = ref(false);
         </div>
     </header>
 
-    <div class="grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section>
             <SectionTitle :title="$t('Leçons')" />
             <div class="border-rule-strong border-t"><CourseOutlineNav :slug="course.slug" :modules="modules" /></div>

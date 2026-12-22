@@ -46,7 +46,7 @@ const tasks = computed(() =>
         <StatTile :label="$t('Certificats valides')" :value="formatNumber(figures.certificates)" />
     </div>
 
-    <div class="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+    <div class="mt-12 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <section>
             <SectionTitle :title="$t('À décider')" />
             <p v-if="tasks.length === 0" class="text-ink-soft border-rule-strong border-t py-5">{{ $t('Rien n\'attend votre décision.') }}</p>
@@ -70,7 +70,7 @@ const tasks = computed(() =>
         <SectionTitle :title="$t('Par cours')" :description="$t('Risque d\'abandon : inscrits sans activité depuis deux semaines.')">
             <Button variant="outline" size="sm" as-child><a :href="manage.export.url()"><Download />{{ $t('Exporter (CSV)') }}</a></Button>
         </SectionTitle>
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
             <table class="w-full min-w-3xl">
                 <thead class="border-rule-strong text-ink-soft border-b text-sm">
                     <tr><th class="py-2 text-start font-medium">{{ $t('Cours') }}</th><th class="py-2 text-end font-medium">{{ $t('Inscrits') }}</th><th class="w-48 py-2 ps-8 text-start font-medium">{{ $t('Progression') }}</th><th class="py-2 text-end font-medium">{{ $t('Moyenne') }}</th><th class="py-2 text-end font-medium">{{ $t('Réussite') }}</th><th class="py-2 text-end font-medium">{{ $t('Risque') }}</th></tr>

@@ -246,22 +246,22 @@ onUnmounted(() => {
             <p class="sr-only" aria-live="assertive">{{ timeAlert }}</p>
         </header>
 
-        <div class="mx-auto grid max-w-6xl gap-6 px-0 pt-6 sm:px-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <div class="mx-auto grid grid-cols-1 max-w-6xl gap-6 px-0 pt-6 sm:px-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
             <main class="bg-paper border-rule-strong border-y sm:border">
                 <!-- Le cartouche de la copie -->
-                <dl class="border-rule-strong grid border-b sm:grid-cols-2">
+                <dl class="border-rule-strong grid grid-cols-1 border-b sm:grid-cols-2">
                     <div class="flex items-baseline gap-3 px-5 pt-4 sm:py-4">
                         <dt class="text-ink-soft text-sm">{{ $t('Nom') }}</dt>
                         <dd class="hand text-pen-blue text-xl leading-tight">{{ user.name }}</dd>
                     </div>
                     <div class="sm:border-rule-strong flex flex-wrap items-baseline gap-x-6 px-5 py-4 text-sm sm:border-s">
                         <span><dt class="text-ink-soft inline">{{ $t('Cours') }}</dt> <dd class="inline font-medium">{{ evaluation.course.title }}</dd></span>
-                        <span v-if="attempt.room"><dt class="text-ink-soft inline">{{ $t('Salle') }}</dt> <dd class="inline font-medium">{{ attempt.room }}<template v-if="attempt.seat">, {{ $t('place :n', { n: attempt.seat }) }}</template></dd></span>
+                        <span v-if="attempt.room"><dt class="text-ink-soft inline">{{ $t('Salle') }}</dt> <dd class="inline font-medium">{{ $join(attempt.room, attempt.seat && $t('place :n', { n: attempt.seat })) }}</dd></span>
                         <span v-if="attempt.extra_time_percent > 0"><dt class="sr-only">{{ $t('Aménagement') }}</dt><dd class="inline font-medium">{{ $t('Temps majoré de :n %', { n: attempt.extra_time_percent }) }}</dd></span>
                     </div>
                 </dl>
 
-                <p v-if="evaluation.instructions" class="border-rule-strong border-b px-5 py-4 whitespace-pre-line">{{ evaluation.instructions }}</p>
+                <p v-if="evaluation.instructions" dir="auto" class="border-rule-strong border-b px-5 py-4 whitespace-pre-line">{{ evaluation.instructions }}</p>
 
                 <ol>
                     <li v-for="question in questions" :id="`q-${question.id}`" :key="question.id" :data-question="question.id" class="scroll-mt-20">

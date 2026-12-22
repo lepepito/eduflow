@@ -108,7 +108,7 @@ const params = (learner: Learner) => ({ course: slug, enrollment: learner.id });
             </Dialog>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
             <table class="w-full min-w-2xl">
                 <thead class="border-rule-strong text-ink-soft border-b text-sm">
                     <tr><th class="py-2 text-start font-medium">{{ $t('Nom') }}</th><th class="py-2 text-start font-medium">{{ $t('Groupe') }}</th><th class="w-52 py-2 text-start font-medium">{{ $t('Progression') }}</th><th class="py-2 text-start font-medium">{{ $t('Dernière activité') }}</th><th><span class="sr-only">{{ $t('Actions') }}</span></th></tr>
@@ -142,13 +142,13 @@ const params = (learner: Learner) => ({ course: slug, enrollment: learner.id });
             <p v-if="shown.length === 0" class="text-ink-soft py-6">{{ $t('Aucun apprenant ne correspond.') }}</p>
         </div>
 
-        <div class="mt-14 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div class="mt-14 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section>
                 <SectionTitle :title="$t('Codes d\'accès')" :description="$t('À donner en classe : l\'apprenant le saisit dans « Mes cours ».')" />
                 <ul class="border-rule-strong border-t">
                     <li v-for="code in codes" :key="code.id" class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b py-3" :class="{ 'opacity-60': !code.is_usable }">
                         <button type="button" class="font-mono text-lg font-semibold tracking-wider" dir="ltr" :aria-label="$t('Copier le code :code', { code: code.code })" @click="copy(code.code)">{{ code.code }} <Copy class="text-ink-soft inline size-4" /></button>
-                        <span class="text-ink-soft min-w-0 flex-1 text-sm">{{ code.group }}, {{ code.quota ? $t(':used sur :quota utilisés', { used: code.used_count, quota: code.quota }) : $tn(code.used_count, ':count utilisation', ':count utilisations') }}<template v-if="code.expires_at">, {{ $t('jusqu\'au :date', { date: formatDate(code.expires_at) }) }}</template></span>
+                        <span class="text-ink-soft min-w-0 flex-1 text-sm">{{ $join(code.group, code.quota ? $t(':used sur :quota utilisés', { used: code.used_count, quota: code.quota }) : $tn(code.used_count, ':count utilisation', ':count utilisations'), code.expires_at && $t('jusqu\'au :date', { date: formatDate(code.expires_at) })) }}</span>
                         <Button variant="ghost" size="icon-sm" :aria-label="$t('Supprimer le code')" @click="router.delete(teach.codes.destroy.url({ course: slug, code: code.id }), keep)"><Trash2 /></Button>
                     </li>
                 </ul>

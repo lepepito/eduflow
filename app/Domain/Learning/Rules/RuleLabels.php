@@ -13,11 +13,11 @@ class RuleLabels
 
     public function lesson(string $key): string
     {
-        return $this->lessons[$key] ?? 'Leçon supprimée';
+        return $this->lessons[$key] ?? __('Leçon supprimée');
     }
 
     public function evaluation(int $id): string
     {
-        return $this->evaluations[$id] ?? 'Évaluation supprimée';
+        return $this->evaluations[$id] ?? __('Évaluation supprimée');
     }
 }

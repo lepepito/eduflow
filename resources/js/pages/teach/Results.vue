@@ -80,7 +80,7 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
             <ul class="border-rule-strong border-t">
                 <li v-for="flag in flags" :key="flag.id" class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b py-3">
                     <span class="font-mono font-semibold" dir="ltr">{{ flag.copies.join(' + ') }}</span>
-                    <span class="text-ink-soft min-w-0 flex-1">{{ $t(methods[flag.method] ?? flag.method) }}<template v-if="flag.details?.shared">, {{ $tn(flag.details.shared, ':count réponse fausse identique', ':count réponses fausses identiques') }}</template></span>
+                    <span class="text-ink-soft min-w-0 flex-1">{{ $join($t(methods[flag.method] ?? flag.method), flag.details?.shared && $tn(flag.details.shared, ':count réponse fausse identique', ':count réponses fausses identiques')) }}</span>
                     <strong class="tabular">{{ formatNumber(flag.score) }} %</strong>
                 </li>
             </ul>
@@ -88,12 +88,12 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
 
         <section class="mt-14">
             <SectionTitle :title="$t('Qualité des questions')" :description="$t('La discrimination dit si une question sépare ceux qui savent de ceux qui ne savent pas. Elle va de -1 à 1, et devient bonne à partir de 0,3.')" />
-            <div class="overflow-x-auto">
+            <div class="relative overflow-x-auto">
                 <table class="w-full min-w-2xl">
                     <thead class="border-rule-strong text-ink-soft border-b text-sm"><tr><th class="py-2 text-start font-medium">{{ $t('Question') }}</th><th class="w-44 py-2 text-start font-medium">{{ $t('Réussite') }}</th><th class="w-32 py-2 text-end font-medium">{{ $t('Discrimination') }}</th><th class="w-60 py-2 ps-6 text-start font-medium">{{ $t('Lecture') }}</th></tr></thead>
                     <tbody>
                         <tr v-for="item in stats.items" :key="item.question_id" class="border-b align-top">
-                            <td class="py-3 pe-6"><Statement v-if="item.statement" :text="item.statement" class="line-clamp-2 text-sm" /><span class="text-ink-soft text-sm">{{ item.theme }}, {{ $tn(item.count, ':count copie', ':count copies') }}</span></td>
+                            <td class="py-3 pe-6"><Statement v-if="item.statement" :text="item.statement" class="line-clamp-2 text-sm" /><span class="text-ink-soft text-sm">{{ $join(item.theme, $tn(item.count, ':count copie', ':count copies')) }}</span></td>
                             <td class="py-3"><span class="flex items-center gap-2"><Progress :value="item.difficulty * 100" :label="$t('Réussite')" /><span class="tabular w-11 shrink-0 text-end text-sm">{{ Math.round(item.difficulty * 100) }} %</span></span></td>
                             <td class="tabular py-3 text-end">{{ item.discrimination === null ? '–' : formatNumber(item.discrimination, 2) }}</td>
                             <td class="py-3 ps-6"><StatusTag :tone="verdict(item)[0]">{{ $t(verdict(item)[1]) }}</StatusTag></td>
@@ -107,7 +107,7 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
     <section v-if="attempts.length" class="mt-14">
         <SectionTitle :title="$t('Derniers essais')" />
         <ul class="border-rule-strong border-t">
-            <li v-for="attempt in attempts" :key="attempt.id" class="flex items-center gap-4 border-b py-2.5"><span class="min-w-0 flex-1">{{ attempt.learner }}<span class="text-ink-soft text-sm">, {{ $t('essai :n', { n: attempt.number }) }}, {{ formatDateTime(attempt.submitted_at) }}</span></span><ScoreMark :value="attempt.score" :pass="evaluation.pass_score" /></li>
+            <li v-for="attempt in attempts" :key="attempt.id" class="flex items-center gap-4 border-b py-2.5"><span class="min-w-0 flex-1">{{ attempt.learner }}<span class="text-ink-soft ms-3 text-sm">{{ $join($t('essai :n', { n: attempt.number }), formatDateTime(attempt.submitted_at)) }}</span></span><ScoreMark :value="attempt.score" :pass="evaluation.pass_score" /></li>
         </ul>
     </section>
 </template>

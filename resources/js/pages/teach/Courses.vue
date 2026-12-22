@@ -25,7 +25,7 @@ const form = useForm({ title: '', code: '', subject: '', cover: props.covers[0] 
             <Dialog v-model:open="isOpen">
                 <DialogTrigger as-child><Button><Plus />{{ $t('Créer un cours') }}</Button></DialogTrigger>
                 <DialogContent class="sm:max-w-2xl">
-                    <form class="grid gap-6 sm:grid-cols-[9rem_minmax(0,1fr)]" @submit.prevent="form.submit(teach.courses.store())">
+                    <form class="grid grid-cols-1 gap-6 sm:grid-cols-[9rem_minmax(0,1fr)]" @submit.prevent="form.submit(teach.courses.store())">
                         <DialogHeader class="sm:col-span-2">
                             <DialogTitle>{{ $t('Nouveau cours') }}</DialogTitle>
                             <DialogDescription>{{ $t('Il reste en brouillon tant que vous ne le publiez pas.') }}</DialogDescription>

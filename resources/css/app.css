@@ -23,6 +23,7 @@
  * En mode sombre, la page devient un tableau noir et les stylos des craies.
  */
 :root {
+    color-scheme: light;
     --paper: #ffffff;
     --paper-tint: #f5f6fd;
     --ink: #1b2250;
@@ -74,6 +75,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     --paper: #15201c;
     --paper-tint: #1b2924;
     --ink: #eef3ec;

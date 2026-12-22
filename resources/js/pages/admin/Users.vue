@@ -46,13 +46,13 @@ const label = (role: Role) => props.roles.find((item) => item.value === role)?.l
         <NativeSelect v-model="filters.role" class="w-52" :aria-label="$t('Rôle')"><option value="">{{ $t('Tous les rôles') }}</option><option v-for="role in roles" :key="role.value" :value="role.value">{{ $t(role.label) }}</option></NativeSelect>
         <NativeSelect v-model="filters.institution" class="w-60" :aria-label="$t('Établissement')"><option value="">{{ $t('Tous les établissements') }}</option><option v-for="institution in institutions" :key="institution.id" :value="institution.id">{{ institution.name }}</option></NativeSelect>
     </div>
-    <div class="overflow-x-auto">
+    <div class="relative overflow-x-auto">
         <table class="w-full min-w-3xl">
             <thead class="border-rule-strong text-ink-soft border-b text-sm"><tr><th class="py-2 text-start font-medium">{{ $t('Nom') }}</th><th class="py-2 text-start font-medium">{{ $t('Rôles') }}</th><th class="py-2 text-start font-medium">{{ $t('Établissement') }}</th><th class="py-2 text-start font-medium">{{ $t('Dernière visite') }}</th><th><span class="sr-only">{{ $t('Actions') }}</span></th></tr></thead>
             <tbody>
                 <tr v-for="user in users.data" :key="user.id" class="border-b" :class="{ 'opacity-60': !user.is_active }">
                     <td class="py-2.5 pe-4"><span class="flex items-center gap-1.5 font-medium">{{ user.name }}<ShieldCheck v-if="user.has_two_factor" class="text-pen-green size-4" role="img" :aria-label="$t('Double authentification activée')" /></span><span class="text-ink-soft block text-sm" dir="ltr">{{ user.email }}</span></td>
-                    <td class="py-2.5 pe-4">{{ user.roles.map((role) => $t(label(role))).join(', ') }}<span v-if="user.extra_time_percent" class="text-pen-blue block text-sm">{{ $t('Temps majoré de :n %', { n: user.extra_time_percent }) }}</span></td>
+                    <td class="py-2.5 pe-4">{{ $join(...user.roles.map((role) => $t(label(role)))) }}<span v-if="user.extra_time_percent" class="text-pen-blue block text-sm">{{ $t('Temps majoré de :n %', { n: user.extra_time_percent }) }}</span></td>
                     <td class="py-2.5 pe-4">{{ user.institution ?? $t('Plateforme') }}</td>
                     <td class="text-ink-soft py-2.5 pe-4 text-sm">{{ formatRelative(user.last_seen_at) }}<StatusTag v-if="!user.is_active" tone="red" class="ms-2">{{ $t('Désactivé') }}</StatusTag></td>
                     <td class="py-2.5 text-end"><Button variant="ghost" size="sm" @click="open(user)">{{ $t('Modifier') }}</Button></td>
@@ -68,11 +68,11 @@ const label = (role: Role) => props.roles.find((item) => item.value === role)?.l
                 <DialogHeader><DialogTitle>{{ editing === 'new' ? $t('Nouveau compte') : $t('Modifier le compte') }}</DialogTitle><DialogDescription>{{ editing === 'new' ? $t('La personne reçoit un lien pour choisir son mot de passe.') : $t('Un changement de rôle prend effet à la page suivante.') }}</DialogDescription></DialogHeader>
                 <Field :label="$t('Prénom et nom')" for="name" :error="form.errors.name"><Input id="name" v-model="form.name" required /></Field>
                 <Field :label="$t('Adresse e-mail')" for="email" :error="form.errors.email"><Input id="email" v-model="form.email" type="email" required dir="ltr" /></Field>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field :label="$t('Établissement')" for="institution" :error="form.errors.institution_id"><NativeSelect id="institution" v-model="form.institution_id"><option :value="null">{{ $t('Aucun (plateforme)') }}</option><option v-for="institution in institutions" :key="institution.id" :value="institution.id">{{ institution.name }}</option></NativeSelect></Field>
                     <Field :label="$t('Matricule')" for="registration" :error="form.errors.registration_number"><Input id="registration" :model-value="form.registration_number ?? ''" maxlength="50" @update:model-value="form.registration_number = String($event)" /></Field>
                 </div>
-                <fieldset><legend class="mb-1.5 text-sm font-medium">{{ $t('Rôles') }}</legend><div class="grid gap-1.5 sm:grid-cols-2"><label v-for="role in roles" :key="role.value" class="flex items-center gap-2"><input v-model="form.roles" type="checkbox" :value="role.value" class="accent-pen-blue size-4" />{{ $t(role.label) }}</label></div><p v-if="form.errors.roles" class="text-pen-red mt-1 text-sm">{{ form.errors.roles }}</p></fieldset>
+                <fieldset><legend class="mb-1.5 text-sm font-medium">{{ $t('Rôles') }}</legend><div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2"><label v-for="role in roles" :key="role.value" class="flex items-center gap-2"><input v-model="form.roles" type="checkbox" :value="role.value" class="accent-pen-blue size-4" />{{ $t(role.label) }}</label></div><p v-if="form.errors.roles" class="text-pen-red mt-1 text-sm">{{ form.errors.roles }}</p></fieldset>
                 <Field :label="$t('Temps additionnel aux examens (%)')" for="extra" :hint="$t('33 pour un tiers temps. S\'applique aux épreuves commencées ensuite.')" :error="form.errors.extra_time_percent"><Input id="extra" v-model.number="form.extra_time_percent" type="number" min="0" max="100" class="w-24" /></Field>
                 <label class="flex items-center gap-3"><Switch v-model="form.is_active" />{{ $t('Compte actif') }}</label>
                 <DialogFooter><Button type="submit" :disabled="form.processing">{{ $t('Enregistrer') }}</Button></DialogFooter>

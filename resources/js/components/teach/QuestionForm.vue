@@ -103,7 +103,7 @@ const levels = ['Facile', 'Moyenne', 'Difficile'];
 
 <template>
     <form class="grid gap-6" @submit.prevent="submit">
-        <div class="grid gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_9rem]">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_9rem]">
             <Field :label="$t('Type')" for="type" :error="errors.type"><NativeSelect id="type" v-model="form.type"><option v-for="type in types" :key="type.value" :value="type.value">{{ $t(type.label) }}</option></NativeSelect></Field>
             <Field :label="$t('Thème')" for="theme" :error="errors.theme"><Input id="theme" v-model="form.theme" required maxlength="100" list="themes" /><datalist id="themes"><option v-for="theme in themes" :key="theme" :value="theme" /></datalist></Field>
             <Field :label="$t('Difficulté')" for="difficulty" :error="errors.difficulty"><NativeSelect id="difficulty" v-model="form.difficulty"><option v-for="(level, index) in levels" :key="level" :value="index + 1">{{ $t(level) }}</option></NativeSelect></Field>

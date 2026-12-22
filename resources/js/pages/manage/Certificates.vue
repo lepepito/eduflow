@@ -28,7 +28,7 @@ const form = useForm({ reason: '' });
         <Input v-model="search" type="search" class="mb-5 max-w-72" :placeholder="$t('Nom, cours ou numéro')" :aria-label="$t('Chercher un certificat')" />
         <ul class="border-rule-strong border-t">
             <li v-for="certificate in shown" :key="certificate.id" class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b py-3">
-                <div class="min-w-0 flex-1 basis-64"><p><span class="hand text-pen-blue text-lg">{{ certificate.holder }}</span></p><p class="text-ink-soft text-sm">{{ certificate.course }}, {{ certificate.number }}, {{ formatDate(certificate.issued_at) }}</p><p v-if="certificate.revocation_reason" class="text-pen-red text-sm">{{ certificate.revocation_reason }}</p></div>
+                <div class="min-w-0 flex-1 basis-64"><p><span class="hand text-pen-blue text-lg">{{ certificate.holder }}</span></p><p class="text-ink-soft text-sm">{{ $join(certificate.course, certificate.number, formatDate(certificate.issued_at)) }}</p><p v-if="certificate.revocation_reason" class="text-pen-red text-sm">{{ certificate.revocation_reason }}</p></div>
                 <StatusTag :tone="certificate.status === 'valid' ? 'green' : 'red'">{{ certificate.status === 'valid' ? $t('Valide') : $t('Révoqué') }}</StatusTag>
                 <Button variant="outline" size="sm" as-child><a :href="certificate.url" target="_blank">{{ $t('Page de vérification') }}</a></Button>
                 <Button v-if="certificate.status === 'valid'" variant="ghost" size="sm" class="text-pen-red" @click="revoking = certificate">{{ $t('Révoquer') }}</Button>

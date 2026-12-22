@@ -19,7 +19,7 @@ const form = useForm({ title: '', body: '', target: 'all' });
 <template>
     <Head :title="$t('Annonces')" />
     <PageHeader :title="$t('Annonces')" />
-    <div class="grid gap-x-14 gap-y-12 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-2">
         <form class="grid content-start gap-5" @submit.prevent="form.submit(manage.announcements.store(), { preserveScroll: true, onSuccess: () => form.reset() })">
             <Field :label="$t('Destinataires')" for="target" :error="form.errors.target">
                 <NativeSelect id="target" v-model="form.target">
@@ -36,7 +36,7 @@ const form = useForm({ title: '', body: '', target: 'all' });
             <SectionTitle :title="$t('Déjà publiées')" />
             <ul class="border-rule-strong border-t">
                 <li v-for="announcement in announcements" :key="announcement.id" class="flex items-start gap-3 border-b py-4">
-                    <div class="min-w-0 flex-1"><h3 class="font-bold">{{ announcement.title }}</h3><p class="mt-1 whitespace-pre-line">{{ announcement.body }}</p><p class="text-ink-soft mt-1.5 text-sm">{{ announcement.target ?? $t('Tout l\'établissement') }}, {{ announcement.author }}, {{ formatRelative(announcement.created_at) }}</p></div>
+                    <div class="min-w-0 flex-1"><h3 class="font-bold">{{ announcement.title }}</h3><p dir="auto" class="mt-1 whitespace-pre-line">{{ announcement.body }}</p><p class="text-ink-soft mt-1.5 text-sm">{{ $join(announcement.target ?? $t('Tout l\'établissement'), announcement.author, formatRelative(announcement.created_at)) }}</p></div>
                     <ConfirmButton :title="$t('Supprimer cette annonce ?')" :action="$t('Supprimer')" variant="ghost" size="icon-sm" @confirm="router.delete(manage.announcements.destroy.url(announcement.id), { preserveScroll: true })"><Trash2 /><span class="sr-only">{{ $t('Supprimer') }}</span></ConfirmButton>
                 </li>
             </ul>

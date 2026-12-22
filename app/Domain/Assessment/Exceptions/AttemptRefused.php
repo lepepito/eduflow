@@ -13,7 +13,7 @@ class AttemptRefused extends RuntimeException
 {
     private function __construct(public readonly string $reason, string $message, public readonly int $httpStatus)
     {
-        parent::__construct($message);
+        parent::__construct(__($message));
     }
 
     public static function notAllowed(string $reason, string $message): self

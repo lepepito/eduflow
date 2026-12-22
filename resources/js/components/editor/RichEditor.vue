@@ -24,7 +24,7 @@ const editor = useEditor({
         ...lessonExtensions({ onMathClick: (latex, position, isBlock) => ask('math', latex, { position, isBlock }) }),
         Placeholder.configure({ placeholder: props.placeholder ?? t('Écrivez la leçon ici') }),
     ],
-    editorProps: { attributes: { class: 'prose-lesson min-h-80 py-6', 'aria-label': t('Contenu de la leçon') } },
+    editorProps: { attributes: { class: 'prose-lesson min-h-80 py-6', dir: 'auto', 'aria-label': t('Contenu de la leçon') } },
     onUpdate: ({ editor: instance }) => emit('change', instance.getJSON()),
 });
 onBeforeUnmount(() => editor.value?.destroy());

@@ -25,14 +25,14 @@ const states = { pending: ['amber', 'En attente'], paid: ['green', 'Payée'], fa
     <EmptyState v-if="orders.length === 0" :title="$t('Aucun paiement')" :body="$t('Vos achats et vos factures apparaîtront ici.')">
         <Button variant="outline" as-child><Link :href="catalog()">{{ $t('Voir le catalogue') }}</Link></Button>
     </EmptyState>
-    <div v-else class="overflow-x-auto">
+    <div v-else class="relative overflow-x-auto">
         <table class="w-full min-w-xl text-start">
             <thead class="border-rule-strong text-ink-soft border-b text-sm">
                 <tr><th class="py-2 text-start font-medium">{{ $t('Achat') }}</th><th class="py-2 text-start font-medium">{{ $t('Date') }}</th><th class="py-2 text-start font-medium">{{ $t('État') }}</th><th class="py-2 text-end font-medium">{{ $t('Montant') }}</th><th class="py-2"><span class="sr-only">{{ $t('Facture') }}</span></th></tr>
             </thead>
             <tbody>
                 <tr v-for="order in orders" :key="order.reference" class="border-b">
-                    <td class="py-3 pe-4 font-medium">{{ order.label }}<span class="text-ink-soft block text-sm font-normal" dir="ltr">{{ order.reference }}</span></td>
+                    <td class="py-3 pe-4 font-medium">{{ order.label }}<span class="text-ink-soft block text-sm font-normal" dir="ltr">{{ order.invoice ?? order.reference.slice(0, 8) }}</span></td>
                     <td class="py-3 pe-4">{{ formatDate(order.created_at) }}</td>
                     <td class="py-3 pe-4"><StatusTag :tone="states[order.status][0]">{{ $t(states[order.status][1]) }}</StatusTag></td>
                     <td class="tabular py-3 text-end font-medium">{{ formatMoney(order.total_cents) }}</td>

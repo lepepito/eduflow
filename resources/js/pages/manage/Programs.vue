@@ -50,8 +50,8 @@ const attach = (course: number, semesterId: number | null) => router.put(manage.
             <StatusTag :tone="program.is_published ? 'green' : 'neutral'">{{ program.is_published ? $t('Publié') : $t('Non publié') }}</StatusTag>
             <Button variant="ghost" size="icon-sm" :aria-label="$t('Modifier')" @click="open(program)"><Pencil /></Button>
         </header>
-        <p v-if="program.description" class="text-ink-soft max-w-[65ch]">{{ program.description }}</p>
-        <div class="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-2">
+        <p v-if="program.description" dir="auto" class="text-ink-soft max-w-[65ch]">{{ program.description }}</p>
+        <div class="mt-5 grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2">
             <div v-for="item in program.semesters" :key="item.id">
                 <h3 class="border-rule-strong flex items-baseline justify-between border-b pb-1.5"><span class="font-bold">{{ $t('Semestre :n', { n: item.number }) }}</span><span v-if="item.starts_at" class="text-ink-soft text-sm">{{ formatDate(item.starts_at, 'short') }} – {{ formatDate(item.ends_at, 'short') }}</span></h3>
                 <ul>

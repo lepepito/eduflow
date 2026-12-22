@@ -56,12 +56,12 @@ const pick = (component: Component, id: number) => {
     <CourseShell :course="course" />
 
     <form class="grid max-w-3xl gap-6" @submit.prevent="form.submit(teach.courses.update(course.slug), { preserveScroll: true })">
-        <div class="grid gap-6 sm:grid-cols-[minmax(0,1fr)_10rem]">
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_10rem]">
             <Field :label="$t('Titre')" for="title" :error="form.errors.title"><Input id="title" v-model="form.title" required maxlength="150" /></Field>
             <Field :label="$t('Code')" for="code" :error="form.errors.code"><Input id="code" v-model="form.code" required maxlength="20" dir="ltr" /></Field>
         </div>
         <Field :label="$t('Résumé')" for="summary" :hint="$t('Affiché dans le catalogue.')" :error="form.errors.summary"><Textarea id="summary" v-model="form.summary" maxlength="1000" /></Field>
-        <div class="grid gap-6 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <Field :label="$t('Matière')" for="subject" :error="form.errors.subject"><Input id="subject" :model-value="form.subject ?? ''" maxlength="100" @update:model-value="form.subject = String($event)" /></Field>
             <Field :label="$t('Volume horaire (heures)')" for="hours" :error="form.errors.hours"><Input id="hours" v-model.number="form.hours" type="number" min="0" /></Field>
             <Field :label="$t('Nombre de places')" for="capacity" :hint="$t('Vide : sans limite. Une fois plein, une liste d\'attente s\'ouvre.')" :error="form.errors.capacity"><Input id="capacity" v-model="capacity" type="number" min="1" /></Field>

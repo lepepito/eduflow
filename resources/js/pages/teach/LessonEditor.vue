@@ -70,7 +70,7 @@ async function useMedia(id: number | null) {
 <template>
     <Head :title="title" />
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link :href="teach.content.show(course.slug)" class="text-ink-soft hover:text-pen-blue inline-flex items-center gap-1.5 text-sm"><ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{ course.title }}, {{ lesson.module }}</Link>
+        <Link :href="teach.content.show(course.slug)" class="text-ink-soft hover:text-pen-blue inline-flex items-center gap-1.5 text-sm"><ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{ $join(course.title, lesson.module) }}</Link>
         <p class="text-sm" role="status" :class="state === 'error' ? 'text-pen-red' : 'text-ink-soft'">
             {{ state === 'error' ? $t('Pas encore enregistré, nouvel essai dans 5 secondes') : state === 'pending' || state === 'saving' ? $t('Enregistrement…') : savedAt ? $t('Enregistré à :time', { time: formatTime(savedAt) }) : $t('Enregistrement automatique') }}
         </p>
@@ -78,7 +78,7 @@ async function useMedia(id: number | null) {
 
     <input v-model="title" class="placeholder:text-ink-soft w-full border-b border-transparent bg-transparent text-3xl leading-tight font-bold tracking-tight outline-none hover:border-[var(--rule-strong)] focus:border-[var(--blue)]" maxlength="150" :aria-label="$t('Titre de la leçon')" :placeholder="$t('Titre de la leçon')" />
 
-    <div class="mt-8 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div class="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div class="min-w-0 space-y-10">
             <section v-if="lesson.type === 'video' || lesson.type === 'document'">
                 <template v-if="media">

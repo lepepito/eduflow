@@ -75,7 +75,7 @@ const appeals = { open: ['amber', 'Recours en cours'], accepted: ['green', 'Reco
             <form class="grid gap-5" @submit.prevent="send">
                 <DialogHeader>
                     <DialogTitle>{{ $t('Contester une note') }}</DialogTitle>
-                    <DialogDescription>{{ contested?.label }}, {{ formatScore(contested?.value) }}/20. {{ $t('Votre message est lu par le responsable pédagogique.') }}</DialogDescription>
+                    <DialogDescription>{{ $join(contested?.label, `${formatScore(contested?.value)}/20`) }}. {{ $t('Votre message est lu par le responsable pédagogique.') }}</DialogDescription>
                 </DialogHeader>
                 <Field :label="$t('Votre motif')" for="message" :hint="$t('Citez la question et expliquez ce qui vous paraît faux (20 caractères au moins).')" :error="form.errors.message">
                     <Textarea id="message" v-model="form.message" required minlength="20" maxlength="2000" class="min-h-32" />

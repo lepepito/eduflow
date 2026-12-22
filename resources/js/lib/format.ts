@@ -65,7 +65,7 @@ export function formatRelative(iso: string | null | undefined): string {
         }
     }
 
-    return formatter.format(0, 'minute');
+    return t('à l\'instant');
 }
 
 export function formatMoney(cents: number): string {
@@ -108,15 +108,15 @@ export function formatDuration(minutes: number): string {
 
     return rest === 0
         ? t(':count h', { count: minutes / 60 })
-        : `${Math.floor(minutes / 60)} h ${String(rest).padStart(2, '0')}`;
+        : t(':hours h :minutes', { hours: Math.floor(minutes / 60), minutes: String(rest).padStart(2, '0') });
 }
 
 export function formatBytes(bytes: number): string {
     const mb = bytes / 1024 / 1024;
 
     return mb >= 1
-        ? `${formatNumber(mb, 1)} Mo`
-        : `${formatNumber(bytes / 1024)} Ko`;
+        ? t(':size Mo', { size: formatNumber(mb, 1) })
+        : t(':size Ko', { size: formatNumber(bytes / 1024) });
 }
 
 /** Date du serveur vers un champ datetime-local, à l'heure du poste. */

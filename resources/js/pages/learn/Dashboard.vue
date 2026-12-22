@@ -32,7 +32,7 @@ defineProps<{
         <Button variant="outline" as-child><Link :href="learn.courses.index()">{{ $t('J\'ai un code') }}</Link></Button>
     </EmptyState>
 
-    <section v-if="resume" class="border-rule-strong mt-6 grid items-center gap-x-8 gap-y-5 border p-5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:p-7">
+    <section v-if="resume" class="border-rule-strong mt-6 grid grid-cols-1 items-center gap-x-8 gap-y-5 border p-5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:p-7">
         <CourseCover :title="resume.course.title" :code="resume.course.code" :cover="resume.course.cover" class="max-w-34" />
         <div>
             <p class="text-ink-soft">{{ resume.course.title }}</p>
@@ -49,7 +49,7 @@ defineProps<{
         </div>
     </section>
 
-    <div class="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div class="mt-12 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section v-if="evaluations.length">
             <SectionTitle :title="$t('Prochaines épreuves')">
                 <Link :href="learn.evaluations.index()" class="text-pen-blue text-sm underline underline-offset-4">{{ $t('Toutes les évaluations') }}</Link>
@@ -83,11 +83,11 @@ defineProps<{
 
     <section v-if="announcements.length" class="mt-14">
         <SectionTitle :title="$t('Annonces')" />
-        <ul class="border-rule-strong grid border-t md:grid-cols-2 md:gap-x-12">
+        <ul class="border-rule-strong grid grid-cols-1 border-t md:grid-cols-2 md:gap-x-12">
             <li v-for="announcement in announcements" :key="announcement.id" class="border-b py-4">
                 <h3 class="font-bold">{{ announcement.title }}</h3>
-                <p class="mt-1 whitespace-pre-line">{{ announcement.body }}</p>
-                <p class="text-ink-soft mt-1.5 text-sm">{{ announcement.author }}<template v-if="announcement.course">, {{ announcement.course }}</template>, {{ formatRelative(announcement.created_at) }}</p>
+                <p dir="auto" class="mt-1 whitespace-pre-line">{{ announcement.body }}</p>
+                <p class="text-ink-soft mt-1.5 text-sm">{{ $join(announcement.author, announcement.course, formatRelative(announcement.created_at)) }}</p>
             </li>
         </ul>
     </section>

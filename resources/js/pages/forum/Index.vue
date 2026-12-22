@@ -55,7 +55,7 @@ const form = useForm({ title: '', body: '' });
         <li v-for="thread in threads" :key="thread.id" class="group relative flex items-start gap-4 border-b py-4">
             <div class="min-w-0 flex-1">
                 <Link :href="forum.show({ course: course.slug, thread: thread.id })" class="group-hover:text-pen-blue text-lg leading-snug font-medium after:absolute after:inset-0">{{ thread.title }}</Link>
-                <p class="text-ink-soft text-sm">{{ thread.author }}, {{ formatRelative(thread.last_post_at) }}</p>
+                <p class="text-ink-soft text-sm">{{ $join(thread.author, formatRelative(thread.last_post_at)) }}</p>
             </div>
             <div class="flex flex-wrap items-center justify-end gap-2">
                 <StatusTag v-if="thread.is_pinned"><Pin />{{ $t('Épinglé') }}</StatusTag>

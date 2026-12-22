@@ -41,7 +41,7 @@ const reset = () => Object.assign(filters, { q: '', subject: '', price: '' });
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-8">
         <PageHeader :title="$t('Catalogue')" />
 
-        <form role="search" class="mb-10 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_11rem]" @submit.prevent>
+        <form role="search" class="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_14rem_11rem]" @submit.prevent>
             <div class="relative">
                 <Search class="text-ink-soft pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" aria-hidden="true" />
                 <Input v-model="filters.q" type="search" class="ps-9" :placeholder="$t('Chercher un cours')" :aria-label="$t('Chercher un cours')" />
@@ -67,7 +67,7 @@ const reset = () => Object.assign(filters, { q: '', subject: '', price: '' });
         <template v-if="!isFiltered()">
             <section v-for="program in programs" :key="program.title" class="mt-20">
                 <SectionTitle :title="program.title" :description="program.description ?? undefined" />
-                <div class="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-x-10 gap-y-6 sm:grid-cols-2">
                     <div v-for="semester in program.semesters" :key="semester.number">
                         <h3 class="border-rule-strong border-b pb-1.5 font-bold">{{ $t('Semestre :n', { n: semester.number }) }}</h3>
                         <ul>
@@ -85,15 +85,15 @@ const reset = () => Object.assign(filters, { q: '', subject: '', price: '' });
 
             <section v-if="offers.length" class="mt-20">
                 <SectionTitle :title="$t('Packs et abonnements')" />
-                <ul class="border-rule-strong grid border-y md:grid-cols-3 md:divide-x rtl:md:divide-x-reverse">
+                <ul class="border-rule-strong grid grid-cols-1 border-y md:grid-cols-3 md:divide-x rtl:md:divide-x-reverse">
                     <li v-for="offer in offers" :key="offer.id" class="flex flex-col border-b py-6 last:border-b-0 md:border-b-0 md:px-6 md:first:ps-0 md:last:pe-0">
                         <h3 class="text-lg font-bold">{{ offer.title }}</h3>
                         <p class="mt-1 text-2xl font-bold">
                             {{ formatMoney(offer.price_cents) }}
                             <span v-if="offer.interval" class="text-ink-soft text-base font-normal">{{ offer.interval === 'month' ? $t('par mois') : $t('par an') }}</span>
                         </p>
-                        <p class="text-ink-soft mt-2">{{ offer.description }}</p>
-                        <p class="mt-2 text-sm">{{ offer.courses.join(', ') }}</p>
+                        <p dir="auto" class="text-ink-soft mt-2">{{ offer.description }}</p>
+                        <p class="mt-2 text-sm">{{ $join(...offer.courses) }}</p>
                         <Button variant="outline" class="mt-5 self-start" as-child><Link :href="checkout.offer(offer.id)">{{ $t('Choisir') }}</Link></Button>
                     </li>
                 </ul>

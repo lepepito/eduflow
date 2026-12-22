@@ -22,8 +22,8 @@ defineProps<{
         </Link>
         <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
             <div class="min-w-0 flex-1 basis-80">
-                <h1 class="text-3xl leading-tight font-bold tracking-tight">{{ title }}</h1>
-                <p v-if="description" class="text-ink-soft mt-1.5 max-w-[65ch]">{{ description }}</p>
+                <h1 class="text-3xl leading-tight font-bold tracking-tight"><bdi>{{ title }}</bdi></h1>
+                <p v-if="description" class="text-ink-soft mt-1.5 max-w-[65ch]"><bdi>{{ description }}</bdi></p>
                 <slot name="meta" />
             </div>
             <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2">

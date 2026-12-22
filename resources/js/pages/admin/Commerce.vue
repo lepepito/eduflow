@@ -42,8 +42,8 @@ const coupon = useForm({ institution_id: props.institutions[0]?.id ?? null, code
         <SectionTitle :title="$t('Packs et abonnements')" />
         <ul class="border-rule-strong border-t">
             <li v-for="item in offers" :key="item.id" class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b py-3" :class="{ 'opacity-60': !item.is_active }">
-                <div class="min-w-0 flex-1 basis-64"><p class="font-medium">{{ item.title }}</p><p class="text-ink-soft text-sm">{{ item.institution }}, {{ item.courses.map((course) => course.title).join(', ') }}</p></div>
-                <span class="tabular font-medium">{{ formatMoney(item.price_cents) }}<span v-if="item.interval" class="text-ink-soft font-normal"> {{ item.interval === 'month' ? $t('par mois') : $t('par an') }}</span></span>
+                <div class="min-w-0 flex-1 basis-64"><p class="font-medium">{{ item.title }}</p><p class="text-ink-soft text-sm">{{ item.institution }} : {{ $join(...item.courses.map((course) => course.title)) }}</p></div>
+                <span class="tabular font-medium">{{ formatMoney(item.price_cents) }}<span v-if="item.interval" class="text-ink-soft ms-1.5 font-normal">{{ item.interval === 'month' ? $t('par mois') : $t('par an') }}</span></span>
                 <Button variant="outline" size="sm" @click="router.put(admin.commerce.offers.toggle.url(item.id), {}, keep)">{{ item.is_active ? $t('Retirer de la vente') : $t('Remettre en vente') }}</Button>
             </li>
         </ul>
@@ -54,7 +54,7 @@ const coupon = useForm({ institution_id: props.institutions[0]?.id ?? null, code
         <ul class="border-rule-strong border-t">
             <li v-for="item in coupons" :key="item.id" class="flex flex-wrap items-center gap-x-5 gap-y-1 border-b py-3" :class="{ 'opacity-60': !item.is_usable }">
                 <span class="font-mono font-semibold" dir="ltr">{{ item.code }}</span><span class="text-pen-green font-medium">-{{ item.percent_off }} %</span>
-                <span class="text-ink-soft min-w-0 flex-1 text-sm">{{ item.institution }}, {{ item.max_uses ? $t(':used sur :quota utilisés', { used: item.used_count, quota: item.max_uses }) : $tn(item.used_count, ':count utilisation', ':count utilisations') }}<template v-if="item.expires_at">, {{ $t('jusqu\'au :date', { date: formatDate(item.expires_at) }) }}</template></span>
+                <span class="text-ink-soft min-w-0 flex-1 text-sm">{{ item.institution }} : {{ $join(item.max_uses ? $t(':used sur :quota utilisés', { used: item.used_count, quota: item.max_uses }) : $tn(item.used_count, ':count utilisation', ':count utilisations'), item.expires_at && $t('jusqu\'au :date', { date: formatDate(item.expires_at) })) }}</span>
                 <Button v-if="item.is_usable" variant="ghost" size="icon-sm" :aria-label="$t('Arrêter le code :code', { code: item.code })" @click="router.delete(admin.commerce.coupons.destroy.url(item.id), keep)"><Trash2 /></Button>
             </li>
         </ul>
@@ -70,11 +70,11 @@ const coupon = useForm({ institution_id: props.institutions[0]?.id ?? null, code
 
     <section>
         <SectionTitle :title="$t('Commandes')" />
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
             <table class="w-full min-w-3xl">
                 <thead class="border-rule-strong text-ink-soft border-b text-sm"><tr><th class="py-2 text-start font-medium">{{ $t('Achat') }}</th><th class="py-2 text-start font-medium">{{ $t('Acheteur') }}</th><th class="py-2 text-start font-medium">{{ $t('Date') }}</th><th class="py-2 text-start font-medium">{{ $t('État') }}</th><th class="py-2 text-end font-medium">{{ $t('Montant') }}</th></tr></thead>
                 <tbody>
-                    <tr v-for="order in orders.data" :key="order.reference" class="border-b"><td class="py-2.5 pe-4"><span class="block font-medium">{{ order.label }}</span><span class="text-ink-soft text-sm" dir="ltr">{{ order.reference }}{{ order.invoice ? `, ${order.invoice}` : '' }}</span></td><td class="py-2.5 pe-4">{{ order.buyer }}<span class="text-ink-soft block text-sm">{{ order.institution }}</span></td><td class="py-2.5 pe-4 text-sm">{{ formatDateTime(order.created_at) }}</td><td class="py-2.5 pe-4"><StatusTag :tone="states[order.status][0]">{{ $t(states[order.status][1]) }}</StatusTag></td><td class="tabular py-2.5 text-end font-medium">{{ formatMoney(order.total_cents) }}<span v-if="order.coupon" class="text-pen-green block text-sm font-normal">{{ order.coupon }}</span></td></tr>
+                    <tr v-for="order in orders.data" :key="order.reference" class="border-b"><td class="py-2.5 pe-4"><span class="block font-medium">{{ order.label }}</span><span class="text-ink-soft text-sm" dir="ltr">{{ order.invoice ?? order.reference.slice(0, 8) }}</span></td><td class="py-2.5 pe-4">{{ order.buyer }}<span class="text-ink-soft block text-sm">{{ order.institution }}</span></td><td class="py-2.5 pe-4 text-sm">{{ formatDateTime(order.created_at) }}</td><td class="py-2.5 pe-4"><StatusTag :tone="states[order.status][0]">{{ $t(states[order.status][1]) }}</StatusTag></td><td class="tabular py-2.5 text-end font-medium">{{ formatMoney(order.total_cents) }}<span v-if="order.coupon" class="text-pen-green block text-sm font-normal">{{ order.coupon }}</span></td></tr>
                 </tbody>
             </table>
         </div>

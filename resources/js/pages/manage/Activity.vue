@@ -27,7 +27,7 @@ watch(filters, useDebounceFn(() => router.get(window.location.pathname, Object.f
     </div>
     <p v-if="entries.data.length === 0" class="text-ink-soft py-6">{{ $t('Aucune action ne correspond.') }}</p>
     <ol v-else class="border-rule-strong border-t">
-        <li v-for="entry in entries.data" :key="entry.id" class="grid gap-x-6 border-b py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)_12rem]">
+        <li v-for="entry in entries.data" :key="entry.id" class="grid grid-cols-1 gap-x-6 border-b py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)_12rem]">
             <span class="text-ink-soft tabular text-sm">{{ formatDateTime(entry.created_at) }}</span>
             <span><span class="font-medium">{{ $t(entry.label) }}</span><span v-if="entry.details" class="text-ink-soft block text-sm">{{ entry.details }}</span></span>
             <span class="text-sm sm:text-end">{{ entry.user ?? $t('Automatique') }}</span>

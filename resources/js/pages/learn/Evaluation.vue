@@ -91,7 +91,7 @@ async function start() {
             </div>
         </dl>
 
-        <p v-if="evaluation.instructions" class="mt-8 text-lg whitespace-pre-line">{{ evaluation.instructions }}</p>
+        <p v-if="evaluation.instructions" dir="auto" class="mt-8 text-lg whitespace-pre-line">{{ evaluation.instructions }}</p>
 
         <section v-if="lock" class="border-rule-strong mt-8 border p-6">
             <h2 class="font-bold">{{ $t('Pour y accéder, il vous reste à :') }}</h2>

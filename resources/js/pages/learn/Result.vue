@@ -35,7 +35,7 @@ const tone = (question: GradedQuestion) => (question.score === null ? 'text-ink-
         "
     >
         <template #meta>
-            <p class="text-ink-soft mt-1">{{ $t(submittedBy[attempt.submitted_by ?? 'candidate']) }}, {{ formatDateTime(attempt.submitted_at) }}</p>
+            <p class="text-ink-soft mt-1">{{ $join($t(submittedBy[attempt.submitted_by ?? 'candidate']), formatDateTime(attempt.submitted_at)) }}</p>
         </template>
         <template v-if="can_retry" #actions><Button @click="router.post(exam.start.url(evaluation.id))">{{ $t('Refaire le quiz') }}</Button></template>
     </PageHeader>
@@ -64,8 +64,8 @@ const tone = (question: GradedQuestion) => (question.score === null ? 'text-ink-
                     </template>
                     <div class="border-b pt-6 pb-6">
                         <QuestionReview :question="question" />
-                        <p v-if="question.explanation" class="text-pen-green mt-3">{{ question.explanation }}</p>
-                        <p v-for="comment in question.comments" :key="comment" class="hand text-pen-red mt-3">{{ comment }}</p>
+                        <p v-if="question.explanation" dir="auto" class="text-pen-green mt-3">{{ question.explanation }}</p>
+                        <p v-for="comment in question.comments" :key="comment" dir="auto" class="hand text-pen-red mt-3">{{ comment }}</p>
                     </div>
                 </CopyRow>
             </li>

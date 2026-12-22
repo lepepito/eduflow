@@ -126,10 +126,10 @@ const levels = ['Facile', 'Moyenne', 'Difficile'];
                     </ul>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                         <Button type="button" variant="outline" size="sm" @click="addRule"><Plus />{{ $t('Ajouter des questions') }}</Button>
-                        <p v-if="totalQuestions" class="font-medium">{{ $tn(totalQuestions, ':count question', ':count questions') }}, {{ $t('environ :points points, ramenés sur 20', { points: formatNumber(totalPoints) }) }}</p>
+                        <p v-if="totalQuestions" class="font-medium">{{ $join($tn(totalQuestions, ':count question', ':count questions'), $t('environ :points points, ramenés sur 20', { points: formatNumber(totalPoints) })) }}</p>
                     </div>
                     <p v-if="form.errors.draw_rules" class="text-pen-red mt-2 text-sm" role="alert">{{ form.errors.draw_rules }}</p>
-                    <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <label class="flex items-center gap-3"><Switch v-model="form.shuffle_questions" />{{ $t('Mélanger l\'ordre des questions') }}</label>
                         <label class="flex items-center gap-3"><Switch v-model="form.shuffle_options" />{{ $t('Mélanger l\'ordre des réponses') }}</label>
                     </div>
@@ -138,7 +138,7 @@ const levels = ['Facile', 'Moyenne', 'Difficile'];
 
             <section>
                 <SectionTitle :title="$t('Déroulement')" />
-                <div class="grid gap-6 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
                     <Field :label="$t('Durée (minutes)')" for="duration" :hint="isExam ? undefined : $t('Vide : sans limite de temps.')" :error="form.errors.duration_min"><Input id="duration" :model-value="form.duration_min ?? ''" type="number" min="1" max="600" :required="isExam" @update:model-value="form.duration_min = $event === '' ? null : Number($event)" /></Field>
                     <Field v-if="!isExam" :label="$t('Nombre d\'essais')" for="attempts" :hint="$t('Vide : sans limite.')" :error="form.errors.max_attempts"><Input id="attempts" :model-value="form.max_attempts ?? ''" type="number" min="1" @update:model-value="form.max_attempts = $event === '' ? null : Number($event)" /></Field>
                     <Field :label="$t('Seuil de réussite')" for="pass" :error="form.errors.pass_score"><Input id="pass" v-model.number="form.pass_score" type="number" min="0" max="20" step="0.5" /></Field>

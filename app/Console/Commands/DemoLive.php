@@ -4,14 +4,20 @@ namespace App\Console\Commands;
 
 use App\Domain\Assessment\Actions\ReportIncident;
 use App\Domain\Assessment\Actions\SaveAnswers;
+use App\Domain\Assessment\Actions\StartAttempt;
 use App\Domain\Assessment\Actions\SubmitAttempt;
 use App\Domain\Assessment\Enums\AttemptStatus;
+use App\Domain\Assessment\Enums\EvaluationKind;
 use App\Domain\Assessment\Enums\IncidentType;
 use App\Domain\Assessment\Models\Attempt;
+use App\Domain\Assessment\Models\Evaluation;
+use App\Models\User;
 use Database\Seeders\Demo\AnswerSimulator;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
@@ -24,22 +30,26 @@ class DemoLive extends Command
 {
     private const EVENTS = [IncidentType::TabHidden, IncidentType::WindowBlur, IncidentType::FullscreenExit, IncidentType::Paste, IncidentType::Copy];
 
+    /** Nombre de candidats fictifs visé, toutes salles confondues. */
+    private const ROOM_SIZE = 16;
+
     /** @var array<int, int> candidat hors ligne => instant du retour */
     private array $offline = [];
 
-    public function handle(AnswerSimulator $simulator, SaveAnswers $save, ReportIncident $report, SubmitAttempt $submit): int
+    public function handle(AnswerSimulator $simulator, SaveAnswers $save, ReportIncident $report, SubmitAttempt $submit, StartAttempt $start): int
     {
         abort_if(app()->isProduction(), 1, 'Commande de démonstration.');
 
         $end = now()->addMinutes((int) $this->option('minutes'));
         $pause = (int) (1_000_000 / max(0.1, (float) $this->option('speed')));
+        $this->seatNewcomers($start);
         $this->info('Candidats fictifs en cours. Ctrl+C pour arrêter.');
 
         for ($tick = 0; now()->lt($end); $tick++) {
             $attempts = $this->candidates();
 
             if ($attempts->isEmpty()) {
-                $this->warn('Aucun candidat fictif en cours d\'épreuve. Lancez d\'abord : composer run demo');
+                $this->warn('Aucun examen ouvert. Remettez les données à zéro : composer run demo');
 
                 return self::FAILURE;
             }
@@ -79,12 +89,49 @@ class DemoLive extends Command
         return self::SUCCESS;
     }
 
-    /** Les copies ouvertes, sauf celles des comptes que l'on utilise soi-même pendant la démonstration. @return Collection<int, Attempt> */
+    /**
+     * La démonstration peut commencer longtemps après la remise à zéro, quand les premiers candidats
+     * ont épuisé leur temps : d'autres inscrits entrent alors en salle.
+     */
+    private function seatNewcomers(StartAttempt $start): void
+    {
+        $missing = self::ROOM_SIZE - $this->candidates()->count();
+        $exam = Evaluation::where('kind', EvaluationKind::Exam)->where('opens_at', '<=', now())->where('closes_at', '>', now()->addMinutes(20))->has('rooms')->first();
+
+        if ($missing <= 0 || $exam === null) {
+            return;
+        }
+
+        // Condition d'accès levée en mémoire seulement : les vrais apprenants y restent soumis.
+        $exam->access_rule = null;
+
+        $this->fictional(User::query())
+            ->whereHas('enrollments', fn ($q) => $q->active()->where('course_id', $exam->course_id))
+            ->whereNotIn('id', $exam->attempts()->select('user_id'))
+            ->limit($missing)
+            ->get()
+            ->each(fn (User $user) => $start($exam, $user));
+    }
+
+    /**
+     * Les comptes inventés, sauf celui que l'on utilise soi-même pendant la démonstration.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $users
+     * @return Builder<TModel>
+     */
+    private function fictional(Builder $users): Builder
+    {
+        return $users->where('email', '!=', 'apprenant@eduflow.test')->where('email', 'like', '%@eduflow.test');
+    }
+
+    /** Les copies ouvertes des candidats fictifs. @return Collection<int, Attempt> */
     private function candidates(): Collection
     {
         return Attempt::where('status', AttemptStatus::InProgress)
             ->whereNotNull('room_id')
-            ->whereHas('user', fn ($q) => $q->where('email', '!=', 'apprenant@eduflow.test')->where('email', 'like', '%@eduflow.test'))
+            ->whereHas('user', $this->fictional(...))
             ->with('user', 'evaluation')
             ->get();
     }

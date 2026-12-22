@@ -59,10 +59,10 @@ const rounds = { first: 'Première correction', second: 'Seconde correction', ar
                     <p v-if="row(item)" class="hand text-pen-red mt-1 text-lg" dir="ltr">{{ formatNumber(total(item), 2) }}/{{ formatNumber(item.points, 2) }}</p>
                 </div>
             </template>
-            <div class="grid gap-x-8 gap-y-5 border-b py-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div class="grid grid-cols-1 gap-x-8 gap-y-5 border-b py-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                 <div class="min-w-0">
                     <QuestionReview :question="item" :file-url="item.file_url" />
-                    <details v-if="item.explanation" class="mt-3"><summary class="text-pen-green cursor-pointer text-sm">{{ $t('Éléments de réponse') }}</summary><p class="mt-1 whitespace-pre-line">{{ item.explanation }}</p></details>
+                    <details v-if="item.explanation" class="mt-3"><summary class="text-pen-green cursor-pointer text-sm">{{ $t('Éléments de réponse') }}</summary><p dir="auto" class="mt-1 whitespace-pre-line">{{ item.explanation }}</p></details>
                     <div v-if="item.others.length" class="bg-pen-amber-soft mt-4 px-4 py-3 text-sm">
                         <p class="font-bold">{{ $t('Les deux correcteurs sont en désaccord') }}</p>
                         <p v-for="(mark, index) in item.others" :key="index" class="mt-1">

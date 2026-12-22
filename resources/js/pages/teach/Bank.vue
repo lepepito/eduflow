@@ -62,7 +62,7 @@ const isSuspicious = (question: BankQuestion) => question.stats?.discrimination 
                     <button type="button" class="min-w-0 flex-1 text-start" :aria-expanded="opened === question.id" @click="opened = opened === question.id ? null : question.id">
                         <Statement :text="question.statement" class="line-clamp-2" />
                         <span class="text-ink-soft mt-0.5 block text-sm">
-                            {{ question.theme }}, {{ $t(question.type_label).toLowerCase() }}, {{ $t(levels[question.difficulty - 1]).toLowerCase() }}, {{ $t(':n pts', { n: formatNumber(question.points, 2) }) }}<template v-if="question.weight > 1">, {{ $t('poids :n', { n: question.weight }) }}</template>
+                            {{ $join(question.theme, $t(question.type_label).toLowerCase(), $t(levels[question.difficulty - 1]).toLowerCase(), $t(':n pts', { n: formatNumber(question.points, 2) }), question.weight > 1 && $t('poids :n', { n: question.weight })) }}
                         </span>
                         <span v-if="question.stats?.count" class="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm" :class="isSuspicious(question) ? 'text-pen-red' : 'text-ink-soft'">
                             <TriangleAlert v-if="isSuspicious(question)" class="size-4" aria-hidden="true" />
@@ -78,7 +78,7 @@ const isSuspicious = (question: BankQuestion) => question.stats?.discrimination 
                 <div v-if="opened === question.id" class="border-margin mt-3 border-s-2 ps-5">
                     <QuestionReview :question="asQuestion(question)" />
                     <ul v-if="question.rubric" class="text-ink-soft mt-2 text-sm"><li v-for="line in question.rubric" :key="line.label">{{ line.label }} : {{ $t(':n pts', { n: formatNumber(line.points, 2) }) }}</li></ul>
-                    <p v-if="question.explanation" class="text-pen-green mt-2">{{ question.explanation }}</p>
+                    <p v-if="question.explanation" dir="auto" class="text-pen-green mt-2">{{ question.explanation }}</p>
                 </div>
             </li>
         </ul>

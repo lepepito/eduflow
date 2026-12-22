@@ -43,7 +43,7 @@ const when = computed(() => {
                 >{{ evaluation.title }}</Link
             >
             <p class="text-ink-soft text-sm">
-                {{ when ?? evaluation.course.title }}<template v-if="evaluation.duration_min">, {{ formatDuration(evaluation.duration_min) }}</template>
+                {{ $join(when ?? evaluation.course.title, evaluation.duration_min && formatDuration(evaluation.duration_min)) }}
             </p>
         </div>
         <ScoreMark v-if="evaluation.score !== null" :value="evaluation.score" />

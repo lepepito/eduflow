@@ -211,7 +211,7 @@ const publish = useForm({});
     <details v-if="versions.length > 1" class="text-ink-soft mt-12 text-sm">
         <summary class="w-fit cursor-pointer">{{ $t('Historique des versions') }}</summary>
         <ul class="mt-2">
-            <li v-for="item in versions" :key="item.id">{{ $t('Version :n', { n: item.number }) }}<template v-if="item.published_at">, {{ $t('publiée le :date', { date: formatDate(item.published_at) }) }}</template><template v-else>, {{ $t('en brouillon') }}</template></li>
+            <li v-for="item in versions" :key="item.id">{{ $join($t('Version :n', { n: item.number }), item.published_at ? $t('publiée le :date', { date: formatDate(item.published_at) }) : $t('en brouillon')) }}</li>
         </ul>
     </details>
 

@@ -35,7 +35,7 @@ const applyCoupon = () => router.get(window.location.pathname, code.value ? { co
                 </li>
             </ul>
             <dl class="px-5 py-5 sm:px-7">
-                <div class="flex justify-between py-1"><dt>{{ item.title }}<template v-if="item.interval">, {{ item.interval === 'month' ? $t('un mois') : $t('un an') }}</template></dt><dd class="tabular">{{ formatMoney(item.price_cents) }}</dd></div>
+                <div class="flex justify-between py-1"><dt>{{ $join(item.title, item.interval && (item.interval === 'month' ? $t('un mois') : $t('un an'))) }}</dt><dd class="tabular">{{ formatMoney(item.price_cents) }}</dd></div>
                 <div v-if="coupon?.percent_off" class="text-pen-green flex justify-between py-1"><dt>{{ $t('Code :code (-:n %)', { code: coupon.code, n: coupon.percent_off }) }}</dt><dd class="tabular">-{{ formatMoney(discount) }}</dd></div>
                 <div class="border-rule-strong mt-3 flex justify-between border-t pt-3 text-xl font-bold"><dt>{{ $t('Total') }}</dt><dd class="tabular">{{ formatMoney(item.price_cents - discount) }}</dd></div>
             </dl>

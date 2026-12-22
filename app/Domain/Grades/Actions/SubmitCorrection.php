@@ -79,7 +79,7 @@ final class SubmitCorrection
     private function roundFor(AttemptQuestion $item, User $grader): CorrectionRound
     {
         return $this->availableRound($item, $grader)
-            ?? throw new AuthorizationException('Cette réponse est déjà corrigée, ou vous l\'avez déjà notée.');
+            ?? throw new AuthorizationException(__('Cette réponse est déjà corrigée, ou vous l\'avez déjà notée.'));
     }
 
     private function settle(AttemptQuestion $item): void

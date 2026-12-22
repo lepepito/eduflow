@@ -27,7 +27,7 @@ const { copy, copied, text } = useClipboard();
     <Head :title="$t('Certificats')" />
     <PageHeader :title="$t('Certificats')" :description="$t('Partagez le lien ou le PDF : chacun peut vérifier qu\'il est authentique, sans compte.')" />
     <EmptyState v-if="certificates.length === 0" :title="$t('Pas encore de certificat')" :body="$t('Il est délivré dès que toutes les leçons d\'un cours sont terminées et que la note finale est suffisante.')" />
-    <ul class="grid gap-8 lg:grid-cols-2">
+    <ul class="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <li v-for="certificate in certificates" :key="certificate.id" class="border-pen-blue border-2 p-1.5" :class="{ 'opacity-70': certificate.status === 'revoked' }">
             <div class="border-rule-strong flex h-full flex-col border p-5 sm:p-6">
                 <div class="flex items-start justify-between gap-5">

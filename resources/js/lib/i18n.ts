@@ -21,19 +21,38 @@ export async function loadLocale(locale: string): Promise<void> {
     messages.value = file ? await file() : {};
 }
 
+const isArabic = () => document.documentElement.lang === 'ar';
+
+/**
+ * Un titre français dans une phrase arabe : les marques Unicode d'isolement gardent
+ * chaque morceau dans son sens de lecture, sans mélanger les chiffres et la ponctuation.
+ */
+const isolate = (value: string | number) => (isArabic() ? `\u2068${value}\u2069` : String(value));
+
 export function t(key: string, params: Params = {}): string {
-    let text = messages.value[key] ?? key;
+    // En arabe, « 10/20 » s'inverserait : la fraction se lit d'un bloc, de gauche à droite.
+    let text = (messages.value[key] ?? key).replace(/:\w+\/20/g, (part) => (isArabic() ? `\u2066${part}\u2069` : part));
 
     for (const [name, value] of Object.entries(params)) {
-        text = text.replaceAll(`:${name}`, String(value));
+        text = text.replaceAll(`:${name}`, isolate(value));
     }
 
     return text;
 }
 
-/** Choisit entre un texte au singulier et un texte au pluriel. */
+/** « Karim Berrada, Groupe A, hier » : saute les morceaux vides, avec la virgule de la langue. */
+export function join(...parts: (string | number | null | undefined | false)[]): string {
+    return parts
+        .filter((part) => part !== null && part !== undefined && part !== false && part !== '')
+        .map((part) => isolate(part as string | number))
+        .join(isArabic() ? '، ' : ', ');
+}
+
+/** Choisit entre un texte au singulier et un texte au pluriel. Zéro est singulier en français, pluriel en anglais. */
 export function tn(count: number, one: string, many: string): string {
-    return t(count < 2 ? one : many, { count });
+    const isOne = document.documentElement.lang === 'fr' ? count < 2 : count === 1;
+
+    return t(isOne ? one : many, { count });
 }
 
 export function useLocale() {
@@ -50,5 +69,6 @@ export const i18n = {
     install(app: App): void {
         app.config.globalProperties.$t = t;
         app.config.globalProperties.$tn = tn;
+        app.config.globalProperties.$join = join;
     },
 };

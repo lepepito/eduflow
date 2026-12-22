@@ -31,11 +31,11 @@ const states = { open: ['amber', 'En attente'], accepted: ['green', 'Accepté'],
     <PageHeader :title="$t('Recours')" />
     <EmptyState v-if="appeals.length === 0" :title="$t('Aucun recours')" :body="$t('Un apprenant peut contester une note publiée depuis sa page de notes.')" />
     <ul v-else class="border-rule-strong border-t">
-        <li v-for="appeal in appeals" :key="appeal.id" class="grid gap-x-8 gap-y-3 border-b py-6 md:grid-cols-[minmax(0,1fr)_auto]">
+        <li v-for="appeal in appeals" :key="appeal.id" class="grid grid-cols-1 gap-x-8 gap-y-3 border-b py-6 md:grid-cols-[minmax(0,1fr)_auto]">
             <div>
                 <p class="flex flex-wrap items-center gap-2"><strong class="text-lg">{{ appeal.learner }}</strong><StatusTag :tone="states[appeal.status][0]">{{ $t(states[appeal.status][1]) }}</StatusTag></p>
-                <p class="text-ink-soft text-sm">{{ appeal.evaluation }}, {{ appeal.course }}<template v-if="appeal.copy">, {{ $t('copie :code', { code: appeal.copy }) }}</template>, {{ formatRelative(appeal.created_at) }}</p>
-                <blockquote class="border-margin mt-3 max-w-[65ch] border-s-2 ps-4 whitespace-pre-line">{{ appeal.message }}</blockquote>
+                <p class="text-ink-soft text-sm">{{ $join(appeal.evaluation, appeal.course, appeal.copy && $t('copie :code', { code: appeal.copy }), formatRelative(appeal.created_at)) }}</p>
+                <blockquote dir="auto" class="border-margin mt-3 max-w-[65ch] border-s-2 ps-4 whitespace-pre-line">{{ appeal.message }}</blockquote>
                 <p v-if="appeal.response" class="mt-3 max-w-[65ch]"><strong>{{ appeal.handler }}</strong> {{ appeal.response }}</p>
             </div>
             <div class="flex flex-col gap-3 md:items-end">

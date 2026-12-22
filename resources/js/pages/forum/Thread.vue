@@ -53,7 +53,7 @@ const moderate = (change: Record<string, boolean>) => router.put(forum.moderate.
                     <span class="text-ink-soft">{{ formatRelative(post.created_at) }}</span>
                     <StatusTag v-if="thread.solution_post_id === post.id" tone="green"><Check />{{ $t('Solution') }}</StatusTag>
                 </p>
-                <p v-if="post.body !== null" class="mt-2 [overflow-wrap:anywhere] whitespace-pre-line">{{ post.body }}</p>
+                <p v-if="post.body !== null" dir="auto" class="mt-2 [overflow-wrap:anywhere] whitespace-pre-line">{{ post.body }}</p>
                 <p v-else class="text-ink-soft mt-2 italic">{{ $t('Ce message a été masqué par un modérateur.') }}</p>
                 <div v-if="index > 0 && (can.solve || can.moderate)" class="mt-3 flex gap-4 text-sm">
                     <button v-if="can.solve" type="button" class="text-ink-soft hover:text-pen-green underline underline-offset-4" @click="act('solution', post.id)">

@@ -35,9 +35,11 @@ const steps = [
     <Head :title="$t('Cours, examens et certificats')" />
 
     <section class="seyes border-b">
-        <div class="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-20">
+        <div class="mx-auto grid grid-cols-1 max-w-6xl items-center gap-x-12 gap-y-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-20">
             <div class="bg-paper p-6 sm:p-8">
-                <h1 class="text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl">{{ $t('Le réseau tombe. L\'examen continue.') }}</h1>
+                <h1 class="text-[2rem] leading-[1.1] font-extrabold tracking-tight sm:text-5xl">
+                    <span class="block">{{ $t('Le réseau tombe.') }}</span> <span class="block">{{ $t('L\'examen continue.') }}</span>
+                </h1>
                 <p class="mt-5 text-lg">
                     {{ $t('EduFlow réunit les cours, les examens surveillés et les certificats d\'un établissement.') }}
                 </p>
@@ -62,7 +64,7 @@ const steps = [
 
     <section class="border-t">
         <ol class="mx-auto max-w-6xl px-4 py-10 sm:px-8">
-            <li v-for="step in steps" :key="step.title" class="grid gap-x-8 sm:grid-cols-[11rem_minmax(0,1fr)]">
+            <li v-for="step in steps" :key="step.title" class="grid grid-cols-1 gap-x-8 sm:grid-cols-[11rem_minmax(0,1fr)]">
                 <h2 class="border-margin hand text-pen-blue pt-5 text-2xl sm:border-e-2 sm:pe-8 sm:pb-6 sm:text-end">{{ $t(step.title) }}</h2>
                 <p class="max-w-[60ch] pb-6 text-lg sm:pt-6">{{ $t(step.text) }}</p>
             </li>

@@ -103,11 +103,13 @@ class DemoSeeder extends Seeder
         $this->simulator = new AnswerSimulator;
 
         $this->people();
-        $this->at('-90 days', fn () => $this->catalog());
+        // L'année universitaire commence en septembre.
+        $year = now()->month >= 8 ? now()->year : now()->year - 1;
+        $this->at('-90 days 09:30', fn () => $this->catalog($year));
         $this->enrollments();
         $this->learning();
-        $this->at('-14 days', fn () => $this->pastExam());
-        $this->at('-3 days', fn () => $this->examToGrade());
+        $this->at('-14 days 09:00', fn () => $this->pastExam());
+        $this->at('-3 days 14:00', fn () => $this->examToGrade());
         $this->openExams();
         $this->commerce();
         $this->community();
@@ -172,18 +174,18 @@ class DemoSeeder extends Seeder
         return $user->assignRole($role);
     }
 
-    private function catalog(): void
+    private function catalog(int $year): void
     {
         $program = Program::create([
             'institution_id' => $this->safi->id,
             'title' => 'Cycle ingénieur, génie informatique',
             'slug' => 'genie-informatique',
-            'description' => 'Trois semestres pour passer de l\'algorithme au système qui tourne en production.',
+            'description' => 'Deux semestres pour passer de l\'algorithme au système qui tourne en production.',
             'is_published' => true,
         ]);
         [$s1, $s2] = [
-            $program->semesters()->create(['number' => 1, 'starts_at' => now()->subMonths(2), 'ends_at' => now()->addMonths(3)]),
-            $program->semesters()->create(['number' => 2, 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(8)]),
+            $program->semesters()->create(['number' => 1, 'starts_at' => "{$year}-09-15", 'ends_at' => ($year + 1).'-01-31']),
+            $program->semesters()->create(['number' => 2, 'starts_at' => ($year + 1).'-02-08', 'ends_at' => ($year + 1).'-06-30']),
         ];
 
         $marrakech = Institution::where('slug', 'argane-marrakech')->sole();
@@ -350,14 +352,14 @@ class DemoSeeder extends Seeder
         }
 
         // La rentrée inscrit des promotions entières, puis les inscriptions libres arrivent une à une.
-        $this->at('-68 days', fn () => $everyone->values()->each(fn (User $u, int $i) => $enroll($u, $this->courses['bdd'], EnrollmentSource::Import, $i % 2 === 0 ? $groupA : $groupB)));
-        $this->at('-60 days', fn () => $everyone->take(26)->each(fn (User $u) => $enroll($u, $this->courses['algo'], EnrollmentSource::Import, $algo)));
-        $this->at('-53 days', fn () => $everyone->slice(26)->each(fn (User $u) => $enroll($u, $this->courses['algo'], EnrollmentSource::Import, $algo)));
-        $this->at('-46 days', fn () => $everyone->filter(fn (User $u, int $i) => $i % 3 !== 2)->each(fn (User $u) => $enroll($u, $this->courses['res'], EnrollmentSource::Import, $res)));
+        $this->at('-68 days 10:15', fn () => $everyone->values()->each(fn (User $u, int $i) => $enroll($u, $this->courses['bdd'], EnrollmentSource::Import, $i % 2 === 0 ? $groupA : $groupB)));
+        $this->at('-60 days 11:40', fn () => $everyone->take(26)->each(fn (User $u) => $enroll($u, $this->courses['algo'], EnrollmentSource::Import, $algo)));
+        $this->at('-53 days 15:05', fn () => $everyone->slice(26)->each(fn (User $u) => $enroll($u, $this->courses['algo'], EnrollmentSource::Import, $algo)));
+        $this->at('-46 days 09:50', fn () => $everyone->filter(fn (User $u, int $i) => $i % 3 !== 2)->each(fn (User $u) => $enroll($u, $this->courses['res'], EnrollmentSource::Import, $res)));
 
         // Cours limité à 12 places : les trois derniers attendent.
         foreach ($everyone->slice(5, 15)->values() as $i => $learner) {
-            $this->at('-'.(38 - $i * 2).' days', fn () => $enroll($learner, $this->courses['oral'], EnrollmentSource::Individual, $oral));
+            $this->at('-'.(38 - $i * 2).' days 16:20', fn () => $enroll($learner, $this->courses['oral'], EnrollmentSource::Individual, $oral));
         }
 
         $this->courses['web']->accessCodes()->create(['code' => 'LARAVEL-27', 'quota' => 30, 'expires_at' => now()->addMonths(8)]);
@@ -579,20 +581,20 @@ class DemoSeeder extends Seeder
     {
         $record = app(RecordLessonActivity::class);
 
-        $this->at('-9 days', function () use ($record): void {
+        $this->at('-9 days 18:20', function () use ($record): void {
             $record($this->salma, $this->courses['algo'], $this->lessons['algo.cx'], 30, completed: true);
             $record($this->salma, $this->courses['res'], $this->lessons['res.ip'], 30, completed: true);
             $record($this->salma, $this->courses['bdd'], $this->lessons['bdd.besoin'], 30, completed: true);
         });
 
         // Un cours de formation continue déjà validé : son certificat est prêt.
-        $this->at('-4 days', function () use ($record): void {
+        $this->at('-4 days 20:45', function () use ($record): void {
             app(EnrollLearner::class)($this->salma, $this->courses['xls'], EnrollmentSource::Purchase);
             $record($this->salma, $this->courses['xls'], $this->lessons['xls.tab'], 30, completed: true);
             $record($this->salma, $this->courses['xls'], $this->lessons['xls.tcd'], 30, completed: true);
         });
 
-        $this->at('-2 days', function () use ($record): void {
+        $this->at('-2 days 17:10', function () use ($record): void {
             $record($this->salma, $this->courses['bdd'], $this->lessons['bdd.df'], 30, completed: true);
             $record($this->salma, $this->courses['bdd'], $this->lessons['bdd.nf'], 30, completed: true);
             $this->passQuiz($this->quizzes['mcd']);

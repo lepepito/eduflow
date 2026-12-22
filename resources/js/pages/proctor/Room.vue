@@ -124,9 +124,9 @@ const collect = async () => {
     </div>
 
     <dl class="border-rule-strong flex flex-wrap items-center gap-x-8 gap-y-2 border-b py-4">
-        <div v-for="item in [{ label: 'composent', value: counts.composing }, { label: 'hors ligne', value: counts.offline }, { label: 'copies remises', value: counts.submitted }, { label: 'incidents', value: counts.incidents }]" :key="item.label" class="flex items-baseline gap-2">
-            <dd class="text-2xl font-bold" :class="{ 'text-pen-red': item.label === 'hors ligne' && item.value > 0 }">{{ item.value }}</dd>
-            <dt class="text-ink-soft">{{ $t(item.label) }}</dt>
+        <div v-for="item in [{ label: $t('composent'), value: counts.composing, isAlert: false }, { label: $t('hors ligne'), value: counts.offline, isAlert: counts.offline > 0 }, { label: $t('copies remises'), value: counts.submitted, isAlert: false }, { label: $t('incidents'), value: counts.incidents, isAlert: false }]" :key="item.label" class="flex items-baseline gap-2">
+            <dd class="text-2xl font-bold" :class="{ 'text-pen-red': item.isAlert }">{{ item.value }}</dd>
+            <dt class="text-ink-soft">{{ item.label }}</dt>
         </div>
         <div class="text-ink-soft ms-auto flex items-center gap-2 text-sm">
             <span class="size-2 rounded-full" :class="isLive ? 'bg-pen-green' : 'bg-pen-amber'" aria-hidden="true" />{{ isLive ? $t('En direct') : $t('Actualisé toutes les 5 secondes') }}
@@ -134,7 +134,7 @@ const collect = async () => {
     </dl>
     <p class="sr-only" aria-live="polite">{{ lastEvent }}</p>
 
-    <div class="mt-6 grid gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <ol class="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] content-start gap-3">
             <li v-for="seat in seats" :key="seat.id">
                 <SeatCard
@@ -155,7 +155,7 @@ const collect = async () => {
                 <div class="flex items-start justify-between gap-3">
                     <div>
                         <h2 class="text-lg leading-tight font-bold">{{ selected.name }}</h2>
-                        <p class="text-ink-soft text-sm">{{ selected.registration_number }}, {{ $t('place :n', { n: selected.seat }) }}</p>
+                        <p class="text-ink-soft text-sm">{{ $join(selected.registration_number, $t('place :n', { n: selected.seat })) }}</p>
                     </div>
                     <button type="button" :aria-label="$t('Fermer')" @click="selectedId = null"><X class="size-5" /></button>
                 </div>

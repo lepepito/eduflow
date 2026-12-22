@@ -10,7 +10,7 @@ const renderMath = (latex: string) => katex.renderToString(latex, { throwOnError
 </script>
 
 <template>
-    <div class="leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">
+    <div class="leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
         <template v-for="(part, index) in parts" :key="index">
             <pre v-if="part.type === 'block'" class="border-rule-strong bg-tint my-2 overflow-x-auto border-s-3 px-4 py-3 text-start font-mono text-[0.9375rem] leading-normal whitespace-pre" dir="ltr">{{ part.value }}</pre>
             <code v-else-if="part.type === 'code'" class="bg-tint rounded-sm px-1 py-0.5 font-mono text-[0.92em]" dir="ltr">{{ part.value }}</code>

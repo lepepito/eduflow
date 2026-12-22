@@ -66,7 +66,7 @@ const roomErrors = computed(() => Object.entries(form.errors as Record<string, s
                 <CourseCover :title="exam.course.title" :cover="exam.course.cover" size="sm" />
                 <div class="min-w-0 flex-1 basis-60">
                     <p class="font-medium">{{ exam.title }}</p>
-                    <p class="text-ink-soft text-sm">{{ exam.course.title }}, {{ formatDuration(exam.duration_min) }}, {{ $tn(exam.learners, ':count inscrit', ':count inscrits') }}</p>
+                    <p class="text-ink-soft text-sm">{{ $join(exam.course.title, formatDuration(exam.duration_min), $tn(exam.learners, ':count inscrit', ':count inscrits')) }}</p>
                 </div>
                 <div v-if="exam.opens_at" class="text-sm">
                     <p class="font-medium">{{ formatDateTime(exam.opens_at) }} – {{ formatTime(exam.closes_at!) }}</p>
@@ -84,7 +84,7 @@ const roomErrors = computed(() => Object.entries(form.errors as Record<string, s
         <DialogContent class="max-h-[92svh] overflow-y-auto sm:max-w-3xl">
             <form v-if="editing" class="grid gap-6" @submit.prevent="save">
                 <DialogHeader><DialogTitle>{{ editing.title }}</DialogTitle><DialogDescription>{{ $t('Durée : :time. Chaque candidat a ce temps à partir du moment où il commence, dans la limite de la fermeture.', { time: formatDuration(editing.duration_min) }) }}</DialogDescription></DialogHeader>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field :label="$t('Ouverture')" for="opens" :error="form.errors.opens_at"><Input id="opens" v-model="form.opens_at" type="datetime-local" required @change="suggestEnd" /></Field>
                     <Field :label="$t('Fermeture')" for="closes" :error="form.errors.closes_at"><Input id="closes" v-model="form.closes_at" type="datetime-local" required /></Field>
                 </div>

@@ -1,5 +1,5 @@
 import type { Directive } from 'vue';
-import type { t, tn } from '@/lib/i18n';
+import type { join, t, tn } from '@/lib/i18n';
 import type { Auth } from '@/types/auth';
 
 declare module 'vite/client' {
@@ -44,5 +44,6 @@ declare module 'vue' {
         $headManager: ReturnType<typeof createHeadManager>;
         $t: typeof t;
         $tn: typeof tn;
+        $join: typeof join;
     }
 }

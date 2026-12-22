@@ -63,7 +63,7 @@ const rightText = (id: string | undefined) => props.question.options?.right?.fin
         </ul>
 
         <dl v-else-if="question.type === 'matching'">
-            <div v-for="left in question.options?.left" :key="left.id" class="grid gap-x-4 border-t py-1.5 sm:grid-cols-2">
+            <div v-for="left in question.options?.left" :key="left.id" class="grid grid-cols-1 gap-x-4 border-t py-1.5 sm:grid-cols-2">
                 <dt>{{ left.text }}</dt>
                 <dd>
                     <span :class="!solution ? '' : answer?.pairs?.[left.id] === solution.pairs?.[left.id] ? 'text-pen-green' : 'text-pen-red line-through'">{{

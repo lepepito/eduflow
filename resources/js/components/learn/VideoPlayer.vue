@@ -140,7 +140,7 @@ const removeNote = (id: number) => router.delete(learn.notes.destroy.url(id), { 
             <button type="button" class="text-pen-blue underline underline-offset-4" @click="seek(0)">{{ $t('Revoir depuis le début') }}</button>
         </p>
 
-        <div class="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
             <section v-if="media.chapters.length">
                 <h2 class="font-bold">{{ $t('Chapitres') }}</h2>
                 <ol class="mt-2">
@@ -162,7 +162,7 @@ const removeNote = (id: number) => router.delete(learn.notes.destroy.url(id), { 
                 <ul v-if="media.notes.length" class="mt-2">
                     <li v-for="item in media.notes" :key="item.id" class="group flex items-baseline gap-3 py-1">
                         <button type="button" class="text-pen-blue tabular w-12 shrink-0 text-start font-mono text-sm underline underline-offset-4" dir="ltr" @click="seek(item.at_seconds)">{{ formatClock(item.at_seconds) }}</button>
-                        <span class="min-w-0 flex-1">{{ item.body }}</span>
+                        <span dir="auto" class="min-w-0 flex-1">{{ item.body }}</span>
                         <button type="button" class="text-ink-soft hover:text-pen-red self-center" :aria-label="$t('Supprimer la note')" @click="removeNote(item.id)"><Trash2 class="size-4" /></button>
                     </li>
                 </ul>

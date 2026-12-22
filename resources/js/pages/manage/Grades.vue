@@ -77,14 +77,14 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
     <EmptyState v-if="grades.length === 0" :title="$t('Aucune note pour l\'instant')" :body="evaluation ? $t('Les notes arrivent ici dès que les copies sont entièrement corrigées.') : $t('La note finale se calcule quand toutes ses composantes sont publiées.')" />
     <template v-else>
         <p class="mb-6">
-            {{ $tn(grades.length, ':count note', ':count notes') }}, {{ $t('moyenne :mean', { mean: formatNumber(mean, 2) }) }}, {{ $tn(passed, ':count au-dessus du seuil', ':count au-dessus du seuil') }}<template v-if="waiting">. {{ $tn(waiting, ':count copie reste à corriger', ':count copies restent à corriger') }}</template>.
+            {{ $join($tn(grades.length, ':count note', ':count notes'), $t('moyenne :mean', { mean: formatNumber(mean, 2) }), $tn(passed, ':count au-dessus du seuil', ':count au-dessus du seuil')) }}<template v-if="waiting">. {{ $tn(waiting, ':count copie reste à corriger', ':count copies restent à corriger') }}</template>.
         </p>
 
         <section v-if="flags.length" class="mb-10">
             <SectionTitle :title="$t('Copies à comparer')" :description="$t('Le jury décide. Une ressemblance retenue reste au journal, la note se corrige ensuite à la main.')" />
             <ul class="border-rule-strong border-t">
                 <li v-for="flag in flags" :key="flag.id" class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b py-3">
-                    <div class="min-w-0 flex-1 basis-72"><p class="font-medium">{{ flag.copies.join(' / ') }}</p><p class="text-ink-soft text-sm">{{ $t(methods[flag.method] ?? flag.method) }}<template v-if="flag.details?.shared">, {{ $tn(flag.details.shared, ':count réponse fausse identique', ':count réponses fausses identiques') }}</template>, {{ formatNumber(flag.score) }} %</p></div>
+                    <div class="min-w-0 flex-1 basis-72"><p class="font-medium">{{ flag.copies.join(' / ') }}</p><p class="text-ink-soft text-sm">{{ $join($t(methods[flag.method] ?? flag.method), flag.details?.shared && $tn(flag.details.shared, ':count réponse fausse identique', ':count réponses fausses identiques'), `${formatNumber(flag.score)} %`) }}</p></div>
                     <template v-if="flag.status === 'open'">
                         <Button size="sm" variant="outline" @click="router.put(manage.jury.flag.url(flag.id), { status: 'dismissed' }, keep)">{{ $t('Écarter') }}</Button>
                         <Button size="sm" variant="outline" class="text-pen-red" @click="router.put(manage.jury.flag.url(flag.id), { status: 'confirmed' }, keep)">{{ $t('Retenir') }}</Button>
@@ -94,7 +94,7 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
             </ul>
         </section>
 
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
             <table class="w-full min-w-2xl">
                 <thead class="border-rule-strong text-ink-soft border-b text-sm"><tr><th class="py-2 text-start font-medium">{{ $t('Apprenant') }}</th><th v-if="evaluation" class="py-2 text-start font-medium">{{ $t('Copie') }}</th><th class="py-2 text-start font-medium">{{ $t('État') }}</th><th class="py-2 text-end font-medium">{{ $t('Note') }}</th><th class="w-44"><span class="sr-only">{{ $t('Actions') }}</span></th></tr></thead>
                 <tbody>
@@ -117,7 +117,7 @@ const methods: Record<string, string> = { shared_errors: 'Mêmes erreurs', text:
                                     <li v-for="change in grade.rectifications" :key="change.id">
                                         <p><s class="hand text-pen-red text-lg" dir="ltr">{{ formatScore(change.old_value) }}</s> <span class="hand text-pen-green ms-2 text-lg" dir="ltr">{{ formatScore(change.new_value) }}</span></p>
                                         <p>{{ change.reason }}</p>
-                                        <p class="text-ink-soft text-sm">{{ change.author }}, {{ formatDateTime(change.created_at) }}</p>
+                                        <p class="text-ink-soft text-sm">{{ $join(change.author, formatDateTime(change.created_at)) }}</p>
                                     </li>
                                 </ol>
                             </td>

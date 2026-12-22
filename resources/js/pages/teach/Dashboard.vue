@@ -24,7 +24,7 @@ defineProps<{
     <Head :title="$t('Tableau de bord')" />
     <TodayLine />
 
-    <div class="mt-8 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div class="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section>
             <SectionTitle :title="$t('Copies à corriger')" />
             <p v-if="grading.length === 0" class="text-ink-soft border-rule-strong border-t py-5">{{ $t('Aucune copie en attente. La pile est vide.') }}</p>
@@ -48,7 +48,7 @@ defineProps<{
             <Button as-child><Link :href="teach.courses.index()">{{ $t('Créer un cours') }}</Link></Button>
         </EmptyState>
         <ul v-else class="border-rule-strong border-t">
-            <li v-for="course in courses" :key="course.slug" class="group relative grid items-center gap-x-6 gap-y-2 border-b py-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_12rem]">
+            <li v-for="course in courses" :key="course.slug" class="group relative grid grid-cols-1 items-center gap-x-6 gap-y-2 border-b py-3 sm:grid-cols-[auto_minmax(0,1fr)_7rem_12rem]">
                 <CourseCover :title="course.title" :cover="course.cover" size="sm" class="max-sm:hidden" />
                 <Link :href="course.owner === $page.props.auth.user?.name ? teach.content.show(course.slug) : teach.learners.index(course.slug)" class="group-hover:text-pen-blue font-medium after:absolute after:inset-0">{{ course.title }}</Link>
                 <span class="text-ink-soft text-sm">{{ $tn(course.learners, ':count apprenant', ':count apprenants') }}</span>
@@ -61,11 +61,11 @@ defineProps<{
 
     <section v-if="sleeping.length" class="mt-14">
         <SectionTitle :title="$t('À relancer')" :description="$t('Sans activité depuis une semaine.')" />
-        <ul class="border-rule-strong grid border-t md:grid-cols-2 md:gap-x-12">
+        <ul class="border-rule-strong grid grid-cols-1 border-t md:grid-cols-2 md:gap-x-12">
             <li v-for="learner in sleeping" :key="learner.id" class="flex items-center gap-4 border-b py-3">
                 <span class="min-w-0 flex-1">
                     <span class="block font-medium">{{ learner.name }}</span>
-                    <span class="text-ink-soft block truncate text-sm">{{ learner.course.title }}, {{ learner.percent }} %, {{ formatRelative(learner.last_activity_at) }}</span>
+                    <span class="text-ink-soft block truncate text-sm">{{ $join(learner.course.title, `${learner.percent} %`, formatRelative(learner.last_activity_at)) }}</span>
                 </span>
                 <Button variant="outline" size="sm" @click="router.post(teach.learners.nudge.url({ course: learner.course.slug, enrollment: learner.id }), {}, { preserveScroll: true })">{{ $t('Relancer') }}</Button>
             </li>

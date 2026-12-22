@@ -23,7 +23,7 @@ final class PublicationCheck
         $lessons = $version->modules->flatMap->lessons;
 
         if ($lessons->isEmpty()) {
-            return ['Le cours ne contient encore aucune leçon.'];
+            return [__('Le cours ne contient encore aucune leçon.')];
         }
 
         $titles = $lessons->pluck('title', 'key')->all();
@@ -41,18 +41,18 @@ final class PublicationCheck
                 array_push($problems, ...$errors);
 
                 if ($lesson->type->value === 'quiz' && $lesson->evaluation_id === null) {
-                    $problems[] = "« {$lesson->title} » est un quiz sans évaluation rattachée.";
+                    $problems[] = __('« :lesson » est un quiz sans évaluation rattachée.', ['lesson' => $lesson->title]);
                 }
 
                 if ($lesson->type->value === 'video' && $lesson->media_id === null) {
-                    $problems[] = "« {$lesson->title} » est une leçon vidéo sans vidéo.";
+                    $problems[] = __('« :lesson » est une leçon vidéo sans vidéo.', ['lesson' => $lesson->title]);
                 }
             }
         }
 
         if ($cycle = $this->findCycle($graph)) {
-            $path = implode(' → ', array_map(fn (string $key) => $titles[$key], $cycle));
-            $problems[] = "Prérequis circulaires : {$path}.";
+            $path = implode(', ', array_map(fn (string $key) => "« {$titles[$key]} »", $cycle));
+            $problems[] = __('Prérequis qui tournent en rond : :path.', ['path' => $path]);
         }
 
         return array_values(array_unique($problems));
@@ -72,8 +72,8 @@ final class PublicationCheck
         foreach ([$module->unlock_rule, $lesson->unlock_rule] as $rule) {
             try {
                 $leaves = RuleParser::parse($rule)->leaves();
-            } catch (InvalidRule $e) {
-                $errors[] = "« {$lesson->title} » : {$e->getMessage()}";
+            } catch (InvalidRule) {
+                $errors[] = __('« :lesson » : règle illisible. Refaites-la.', ['lesson' => $lesson->title]);
 
                 continue;
             }
@@ -82,12 +82,12 @@ final class PublicationCheck
                 if ($leaf instanceof LessonCompleted) {
                     isset($titles[$leaf->lessonKey])
                         ? $dependencies[] = $leaf->lessonKey
-                        : $errors[] = "« {$lesson->title} » dépend d'une leçon qui n'existe plus dans cette version.";
+                        : $errors[] = __('« :lesson » dépend d\'une leçon qui n\'existe plus dans cette version.', ['lesson' => $lesson->title]);
                 }
 
                 if ($leaf instanceof ScoreAtLeast) {
                     if (! in_array($leaf->evaluationId, $evaluationIds, true)) {
-                        $errors[] = "« {$lesson->title} » dépend d'une évaluation qui n'existe plus.";
+                        $errors[] = __('« :lesson » dépend d\'une évaluation qui n\'existe plus.', ['lesson' => $lesson->title]);
                     } elseif (isset($lessonOfQuiz[$leaf->evaluationId])) {
                         $dependencies[] = $lessonOfQuiz[$leaf->evaluationId];
                     }

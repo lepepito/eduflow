@@ -91,7 +91,7 @@ const rows = computed(() => {
                 </div>
             </div>
             <dl v-if="rows.length" class="border-t px-5 py-2 sm:px-6">
-                <div v-for="row in rows" :key="row.label" class="grid gap-x-6 border-b py-2.5 last:border-b-0 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                <div v-for="row in rows" :key="row.label" class="grid grid-cols-1 gap-x-6 border-b py-2.5 last:border-b-0 sm:grid-cols-[10rem_minmax(0,1fr)]">
                     <dt class="text-ink-soft">{{ $t(row.label) }}</dt>
                     <dd class="font-medium" :class="{ 'hand text-pen-blue text-lg leading-snug': row.isHand }">{{ row.value }}</dd>
                 </div>

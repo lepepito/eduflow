@@ -43,7 +43,7 @@ describe('versions', function () {
         $b->update(['unlock_rule' => ['lesson_completed' => $a->key]]);
         $c->update(['unlock_rule' => ['any' => [['lesson_completed' => $b->key]]]]);
 
-        expect(app(PublicationCheck::class)->problems($draft->fresh())[0])->toStartWith('Prérequis circulaires')
+        expect(app(PublicationCheck::class)->problems($draft->fresh())[0])->toStartWith('Prérequis qui tournent en rond')
             ->and(fn () => app(PublishVersion::class)($draft->fresh()))->toThrow(ValidationException::class);
     });
 
@@ -64,7 +64,7 @@ describe('versions', function () {
         $a->update(['unlock_rule' => ['score_at_least' => ['evaluation' => $quiz->id, 'min' => 10]]]);
         $b->update(['type' => 'quiz', 'evaluation_id' => $quiz->id, 'unlock_rule' => ['lesson_completed' => $a->key]]);
 
-        expect(app(PublicationCheck::class)->problems($draft->fresh())[0])->toStartWith('Prérequis circulaires');
+        expect(app(PublicationCheck::class)->problems($draft->fresh())[0])->toStartWith('Prérequis qui tournent en rond');
     });
 });
 

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ArrowBigUp, Check, EyeOff, Lock, Pin } from '@lucide/vue';
+import { onMounted, onUnmounted } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
 import StatusTag from '@/components/StatusTag.vue';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { echo } from '@/lib/echo';
 import { formatRelative } from '@/lib/format';
 import forum from '@/routes/forum';
 
@@ -31,6 +33,15 @@ const reply = useForm({ body: '' });
 const act = (action: 'vote' | 'solution' | 'hide', post: number) =>
     router.post(forum[action].url({ ...params, post }), {}, options);
 const moderate = (change: Record<string, boolean>) => router.put(forum.moderate.url(params), change, options);
+
+// Les réponses des autres s'ajoutent d'elles-mêmes, sans toucher à celle que l'on est en train d'écrire.
+const channel = `forum.${props.thread.id}`;
+onMounted(() =>
+    echo()
+        .private(channel)
+        .listen('.changed', () => router.reload({ only: ['thread', 'posts'] })),
+);
+onUnmounted(() => echo().leave(channel));
 </script>
 
 <template>

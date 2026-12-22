@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Shared;
 
 use App\Domain\Catalog\Models\Course;
+use App\Domain\Community\Events\ThreadChanged;
 use App\Domain\Community\Models\ForumPost;
 use App\Domain\Community\Models\ForumThread;
 use App\Domain\Identity\Enums\Role;
@@ -106,6 +107,7 @@ class ForumController extends Controller
         ]);
         $thread->update(['last_post_at' => now()]);
         $this->notifyReaders($course, $thread, $post, $user);
+        ThreadChanged::dispatch($thread);
 
         return back();
     }
@@ -117,6 +119,7 @@ class ForumController extends Controller
 
         $change = $post->voters()->toggle($request->user());
         $post->increment('votes_count', $change['attached'] === [] ? -1 : 1);
+        ThreadChanged::dispatch($thread);
 
         return back();
     }
@@ -128,6 +131,7 @@ class ForumController extends Controller
 
         $thread->update(['solution_post_id' => $thread->solution_post_id === $post->id ? null : $post->id]);
         ProgressMade::dispatch($post->user, $course);
+        ThreadChanged::dispatch($thread);
 
         return back();
     }
@@ -136,6 +140,7 @@ class ForumController extends Controller
     {
         abort_unless($this->canModerate($request->user(), $course) && $thread->course_id === $course->id, 403);
         $thread->update($request->validate(['is_pinned' => ['sometimes', 'boolean'], 'is_locked' => ['sometimes', 'boolean']]));
+        ThreadChanged::dispatch($thread);
 
         return back();
     }
@@ -144,19 +149,20 @@ class ForumController extends Controller
     {
         abort_unless($this->canModerate($request->user(), $course) && $thread->course_id === $course->id && $post->thread_id === $thread->id, 403);
         $post->update(['hidden_at' => $post->hidden_at === null ? now() : null]);
+        ThreadChanged::dispatch($thread);
 
         return back();
     }
 
     private function authorizeMember(User $user, Course $course, ?ForumThread $thread = null): void
     {
-        abort_unless($user->isEnrolledIn($course) || $this->canModerate($user, $course), 404);
+        abort_unless($user->can('discuss', $course), 404);
         abort_if($thread !== null && $thread->course_id !== $course->id, 404);
     }
 
     private function canModerate(User $user, Course $course): bool
     {
-        return $user->hasRole(Role::Manager) || ($user->hasRole(Role::Trainer) && $user->teaches($course));
+        return $user->can('moderate', $course);
     }
 
     /** L'auteur du fil, et les membres du cours mentionnés par @Prénom Nom. */

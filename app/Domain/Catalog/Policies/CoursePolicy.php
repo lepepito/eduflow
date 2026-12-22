@@ -20,4 +20,16 @@ class CoursePolicy
     {
         return $user->hasRole(Role::Trainer) && $course->owner_id === $user->id;
     }
+
+    /** Modérer le forum : les formateurs du cours et le responsable de l'établissement. */
+    public function moderate(User $user, Course $course): bool
+    {
+        return $user->hasRole(Role::Manager) || $this->teach($user, $course);
+    }
+
+    /** Lire le forum et y écrire. */
+    public function discuss(User $user, Course $course): bool
+    {
+        return $user->isEnrolledIn($course) || $this->moderate($user, $course);
+    }
 }

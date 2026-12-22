@@ -1,8 +1,10 @@
 <?php
 
 use App\Domain\Catalog\Models\Course;
+use App\Domain\Community\Events\ThreadChanged;
 use App\Domain\Community\Models\ForumThread;
 use App\Domain\Identity\Enums\Role;
+use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
     $this->course = Course::factory()->published()->create();
@@ -21,6 +23,17 @@ it('prévient les personnes mentionnées, puis l\'auteur du fil', function () {
 
     $this->actingAs($trainer)->post(route('forum.reply', [$this->course, $thread]), ['body' => 'Voici la réponse']);
     expect($this->learner->notifications()->sole()->data['title'])->toBe(':name a répondu dans le forum');
+});
+
+it('signale chaque changement du fil aux pages ouvertes, sans en envoyer le texte', function () {
+    $thread = ($this->ask)();
+    Event::fake([ThreadChanged::class]);
+
+    $this->actingAs($this->course->owner)->post(route('forum.reply', [$this->course, $thread]), ['body' => 'Voici la réponse']);
+
+    Event::assertDispatched(ThreadChanged::class, fn (ThreadChanged $event) => $event->broadcastOn()->name === "private-forum.{$thread->id}"
+        && $event->broadcastWith() === []);
+    expect(member($this->course)->can('discuss', $this->course))->toBeFalse();
 });
 
 it('laisse l\'auteur du fil et le formateur choisir la solution', function () {

@@ -16,6 +16,7 @@ use App\Domain\Learning\Events\ProgressMade;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -45,6 +46,11 @@ class DomainServiceProvider extends ServiceProvider
         // App\Domain\Catalog\Models\Course => App\Domain\Catalog\Policies\CoursePolicy
         Gate::guessPolicyNamesUsing(fn (string $model) => str_replace('\\Models\\', '\\Policies\\', $model).'Policy');
         Factory::guessFactoryNamesUsing(fn (string $model) => 'Database\\Factories\\'.class_basename($model).'Factory');
+
+        // Derrière un proxy, l'adresse du visiteur et le HTTPS d'origine sont dans les en-têtes.
+        if ($proxies = config('eduflow.trusted_proxies')) {
+            TrustProxies::at($proxies);
+        }
 
         $this->configureRateLimits();
         // Un compte désactivé perd aussitôt l'accès à l'API.

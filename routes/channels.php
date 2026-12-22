@@ -2,6 +2,7 @@
 
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Models\ExamRoom;
+use App\Domain\Community\Models\ForumThread;
 use App\Domain\Identity\Enums\Role;
 use App\Domain\Live\Models\LiveSession;
 use App\Models\User;
@@ -19,6 +20,9 @@ Broadcast::channel('exam-room.{room}', fn (User $user, ExamRoom $room) => $room-
 /** Le fil de la salle, réservé à son surveillant et aux responsables. */
 Broadcast::channel('proctor.room.{room}', fn (User $user, ExamRoom $room) => $room->proctor_id === $user->id
     || ($user->hasRole(Role::Manager) && $room->evaluation !== null));
+
+/** Un fil du forum, pour les membres du cours. */
+Broadcast::channel('forum.{thread}', fn (User $user, ForumThread $thread) => $user->can('discuss', $thread->course));
 
 // Canal de présence : la liste des personnes en classe est tenue par le serveur WebSocket.
 Broadcast::channel('live.{session}', fn (User $user, LiveSession $session) => $user->can('join', $session)

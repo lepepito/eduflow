@@ -21,6 +21,9 @@ return [
     // Dossier de ffmpeg et ffprobe, s'ils ne sont pas dans le PATH. Sans eux, les vidéos gardent une seule qualité.
     'ffmpeg_path' => env('EDUFLOW_FFMPEG_PATH'),
 
+    // Adresses des proxys placés devant l'application (nginx, répartiteur de charge), séparées par des virgules, ou « * ».
+    'trusted_proxies' => env('EDUFLOW_TRUSTED_PROXIES'),
+
     'locales' => ['fr', 'ar', 'en'],
 
     // Serveurs STUN et TURN des classes en direct. Un serveur TURN est nécessaire derrière un pare-feu strict.

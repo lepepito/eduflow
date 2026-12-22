@@ -1,0 +1,12 @@
+.git
+.github
+.playwright
+.env
+node_modules
+vendor
+public/build
+storage/app
+storage/logs
+database/*.sqlite*
+docs
+tests

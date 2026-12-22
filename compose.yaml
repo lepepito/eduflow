@@ -1,5 +1,5 @@
 # EduFlow en conteneurs : `docker compose up --build`, puis http://localhost:8000
-# Données de démonstration : docker compose run --rm app php artisan migrate:fresh --seed --force
+# Données de démonstration : docker compose run --rm app php artisan db:seed --force
 
 x-app: &app
     build: &build

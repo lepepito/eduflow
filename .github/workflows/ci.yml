@@ -40,6 +40,9 @@ jobs:
             - run: cp .env.example .env && php artisan key:generate
             - run: php artisan wayfinder:generate --with-form
             - run: composer run check
+              env:
+                  # Sans cela, le module Laravel de Vite refuse de démarrer les tests de l'interface ici.
+                  LARAVEL_BYPASS_ENV_CHECK: 1
             - name: Mêmes tests sur MySQL 8
               run: vendor/bin/pest
               env:
@@ -85,7 +88,7 @@ jobs:
             - name: Démarrer et charger la démonstration
               run: |
                   docker compose up --detach --wait web queue videos scheduler
-                  docker compose run --rm app php artisan migrate:fresh --seed --force
+                  docker compose run --rm app php artisan db:seed --force
                   curl --fail --silent --show-error --retry 10 --retry-all-errors http://localhost:8000/login | grep -q EduFlow
             - if: failure()
               run: docker compose logs --tail 80

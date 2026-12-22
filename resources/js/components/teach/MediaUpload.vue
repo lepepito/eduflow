@@ -72,7 +72,11 @@ async function send() {
             }
 
             if (!received.has(index)) {
-                await http('PUT', teach.media.chunk.url({ upload: state.id, index }), source.slice(index * state.chunk_size, (index + 1) * state.chunk_size));
+                await http(
+                    'PUT',
+                    teach.media.chunk.url({ upload: state.id, index }),
+                    source.slice(index * state.chunk_size, (index + 1) * state.chunk_size),
+                );
                 received.add(index);
                 measure();
             }
@@ -80,7 +84,9 @@ async function send() {
 
         status.value = 'finishing';
         const duration = props.kind === 'video' ? await readDuration(source) : null;
-        const media = await http<{ id: number; title: string }>('POST', teach.media.finish.url(state.id), { duration_s: duration });
+        const media = await http<{ id: number; title: string }>('POST', teach.media.finish.url(state.id), {
+            duration_s: duration,
+        });
         status.value = 'idle';
         file.value = null;
         emit('uploaded', media);
@@ -103,31 +109,54 @@ onUnmounted(() => (isGone = true));
 </script>
 
 <template>
-    <div class="border-rule-strong border-2 border-dashed p-6 text-center" @dragover.prevent @drop.prevent="choose($event.dataTransfer?.files[0])">
+    <div
+        class="border-2 border-dashed border-rule-strong p-6 text-center"
+        @dragover.prevent
+        @drop.prevent="choose($event.dataTransfer?.files[0])"
+    >
         <template v-if="status === 'idle'">
-            <Upload class="text-pen-blue mx-auto size-8" aria-hidden="true" />
-            <p class="mt-2 font-bold">{{ kind === 'video' ? $t('Déposez une vidéo MP4 ou WebM') : $t('Déposez un PDF') }}</p>
-            <p class="text-ink-soft text-sm">{{ $t('2 Go au plus. L\'envoi reprend tout seul après une coupure.') }}</p>
-            <Button type="button" variant="outline" class="mt-3" @click="input?.click()">{{ $t('Choisir un fichier') }}</Button>
+            <Upload class="mx-auto size-8 text-pen-blue" aria-hidden="true" />
+            <p class="mt-2 font-bold">
+                {{ kind === 'video' ? $t('Déposez une vidéo MP4 ou WebM') : $t('Déposez un PDF') }}
+            </p>
+            <p class="text-sm text-ink-soft">{{ $t("2 Go au plus. L'envoi reprend tout seul après une coupure.") }}</p>
+            <Button type="button" variant="outline" class="mt-3" @click="input?.click()">{{
+                $t('Choisir un fichier')
+            }}</Button>
         </template>
         <div v-else class="text-start">
-            <p class="flex justify-between gap-4"><span class="truncate font-medium">{{ file?.name }}</span><span class="tabular shrink-0">{{ percent }} %</span></p>
+            <p class="flex justify-between gap-4">
+                <span class="truncate font-medium">{{ file?.name }}</span
+                ><span class="shrink-0 tabular">{{ percent }} %</span>
+            </p>
             <Progress :value="percent" class="mt-2" :label="$t('Envoi')" />
             <div class="mt-3 flex items-center justify-between gap-4 text-sm">
                 <span :class="status === 'waiting' ? 'text-pen-red' : 'text-ink-soft'" role="status">
                     {{
                         status === 'waiting'
-                            ? $t('Réseau coupé. L\'envoi reprendra tout seul.')
+                            ? $t("Réseau coupé. L'envoi reprendra tout seul.")
                             : status === 'finishing'
                               ? $t('Vérification du fichier…')
                               : $t(':sent sur :total', { sent: formatBytes(sent), total: formatBytes(file?.size ?? 0) })
                     }}
                 </span>
-                <Button v-if="status === 'sending'" type="button" size="sm" variant="outline" @click="status = 'paused'"><Pause />{{ $t('Pause') }}</Button>
-                <Button v-if="status === 'paused'" type="button" size="sm" variant="outline" @click="send"><Play />{{ $t('Reprendre') }}</Button>
+                <Button v-if="status === 'sending'" type="button" size="sm" variant="outline" @click="status = 'paused'"
+                    ><Pause />{{ $t('Pause') }}</Button
+                >
+                <Button v-if="status === 'paused'" type="button" size="sm" variant="outline" @click="send"
+                    ><Play />{{ $t('Reprendre') }}</Button
+                >
             </div>
         </div>
-        <p v-if="error" role="alert" class="text-pen-red mt-2 text-sm">{{ error }}</p>
-        <input ref="input" type="file" class="sr-only" tabindex="-1" :accept="kind === 'video' ? 'video/mp4,video/webm' : 'application/pdf'" :aria-label="$t('Fichier')" @change="choose(($event.target as HTMLInputElement).files?.[0])" />
+        <p v-if="error" role="alert" class="mt-2 text-sm text-pen-red">{{ error }}</p>
+        <input
+            ref="input"
+            type="file"
+            class="sr-only"
+            tabindex="-1"
+            :accept="kind === 'video' ? 'video/mp4,video/webm' : 'application/pdf'"
+            :aria-label="$t('Fichier')"
+            @change="choose(($event.target as HTMLInputElement).files?.[0])"
+        />
     </div>
 </template>

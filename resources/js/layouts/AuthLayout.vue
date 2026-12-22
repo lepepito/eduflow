@@ -10,16 +10,16 @@ defineProps<{ title?: string; description?: string }>();
 </script>
 
 <template>
-    <div class="seyes flex min-h-svh flex-col">
+    <div class="flex min-h-svh flex-col seyes">
         <header class="flex items-center justify-between px-4 py-3 sm:px-8">
-            <Link :href="home()" :aria-label="$t('Accueil')" class="bg-paper rounded-md px-2 py-1"><AppLogo /></Link>
-            <div class="bg-paper rounded-md"><LocaleMenu /><ThemeToggle /></div>
+            <Link :href="home()" :aria-label="$t('Accueil')" class="rounded-md bg-paper px-2 py-1"><AppLogo /></Link>
+            <div class="rounded-md bg-paper"><LocaleMenu /><ThemeToggle /></div>
         </header>
         <main class="flex flex-1 items-start justify-center px-4 py-8 sm:items-center">
-            <div class="bg-paper border-rule-strong w-full max-w-lg border">
-                <div class="border-margin ms-6 border-s-2 py-9 ps-6 pe-6 sm:ms-12 sm:ps-8 sm:pe-10">
+            <div class="w-full max-w-lg border border-rule-strong bg-paper">
+                <div class="ms-6 border-s-2 border-margin py-9 ps-6 pe-6 sm:ms-12 sm:ps-8 sm:pe-10">
                     <h1 class="text-2xl leading-tight font-bold">{{ title ? $t(title) : '' }}</h1>
-                    <p v-if="description" class="text-ink-soft mt-1.5">{{ $t(description) }}</p>
+                    <p v-if="description" class="mt-1.5 text-ink-soft">{{ $t(description) }}</p>
                     <div class="mt-7"><slot /></div>
                 </div>
             </div>

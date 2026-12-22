@@ -13,15 +13,27 @@ import type { EvaluationSummary, GradedQuestion } from '@/types';
 
 const props = defineProps<{
     evaluation: EvaluationSummary & { pass_score: number };
-    attempt: { id: number; number: number; started_at: string; submitted_at: string; submitted_by: 'candidate' | 'timer' | 'proctor' | null; score: number | null };
+    attempt: {
+        id: number;
+        number: number;
+        started_at: string;
+        submitted_at: string;
+        submitted_by: 'candidate' | 'timer' | 'proctor' | null;
+        score: number | null;
+    };
     questions: GradedQuestion[] | null;
     lesson_key: string | null;
     can_retry: boolean;
 }>();
 
 const isPassed = computed(() => props.attempt.score !== null && props.attempt.score >= props.evaluation.pass_score);
-const submittedBy = { candidate: 'Remise par vous', timer: 'Remise à la fin du temps', proctor: 'Remise par le surveillant' };
-const tone = (question: GradedQuestion) => (question.score === null ? 'text-ink-soft' : question.score >= question.points ? 'text-pen-green' : 'text-pen-red');
+const submittedBy = {
+    candidate: 'Remise par vous',
+    timer: 'Remise à la fin du temps',
+    proctor: 'Remise par le surveillant',
+};
+const tone = (question: GradedQuestion) =>
+    question.score === null ? 'text-ink-soft' : question.score >= question.points ? 'text-pen-green' : 'text-pen-red';
 </script>
 
 <template>
@@ -30,26 +42,45 @@ const tone = (question: GradedQuestion) => (question.score === null ? 'text-ink-
         :title="evaluation.title"
         :back="
             lesson_key
-                ? { label: $t('Retour à la leçon'), href: learn.lessons.show({ course: evaluation.course.slug, key: lesson_key }) }
+                ? {
+                      label: $t('Retour à la leçon'),
+                      href: learn.lessons.show({ course: evaluation.course.slug, key: lesson_key }),
+                  }
                 : { label: evaluation.course.title, href: learn.courses.show(evaluation.course.slug) }
         "
     >
         <template #meta>
-            <p class="text-ink-soft mt-1">{{ $join($t(submittedBy[attempt.submitted_by ?? 'candidate']), formatDateTime(attempt.submitted_at)) }}</p>
+            <p class="mt-1 text-ink-soft">
+                {{ $join($t(submittedBy[attempt.submitted_by ?? 'candidate']), formatDateTime(attempt.submitted_at)) }}
+            </p>
         </template>
-        <template v-if="can_retry" #actions><Button @click="router.post(exam.start.url(evaluation.id))">{{ $t('Refaire le quiz') }}</Button></template>
+        <template v-if="can_retry" #actions
+            ><Button @click="router.post(exam.start.url(evaluation.id))">{{ $t('Refaire le quiz') }}</Button></template
+        >
     </PageHeader>
 
-    <section v-if="!questions" class="border-rule-strong border p-6 sm:p-8">
+    <section v-if="!questions" class="border border-rule-strong p-6 sm:p-8">
         <h2 class="text-xl font-bold">{{ $t('Copie remise') }}</h2>
-        <p class="mt-2 max-w-[60ch]">{{ $t('Toutes vos réponses sont enregistrées. Vous recevrez une notification quand la note sera publiée, et vous pourrez alors relire votre copie corrigée.') }}</p>
-        <Button class="mt-5" variant="outline" as-child><Link :href="learn.evaluations.index()">{{ $t('Retour aux évaluations') }}</Link></Button>
+        <p class="mt-2 max-w-[60ch]">
+            {{
+                $t(
+                    'Toutes vos réponses sont enregistrées. Vous recevrez une notification quand la note sera publiée, et vous pourrez alors relire votre copie corrigée.',
+                )
+            }}
+        </p>
+        <Button class="mt-5" variant="outline" as-child
+            ><Link :href="learn.evaluations.index()">{{ $t('Retour aux évaluations') }}</Link></Button
+        >
     </section>
 
-    <div v-else class="border-rule-strong border">
-        <div class="border-rule-strong flex flex-wrap items-center justify-between gap-4 border-b px-5 py-5 sm:px-7">
+    <div v-else class="border border-rule-strong">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-rule-strong px-5 py-5 sm:px-7">
             <p class="max-w-[50ch] text-lg">
-                {{ isPassed ? $t('Réussi. Le seuil était de :score/20.', { score: evaluation.pass_score }) : $t('Le seuil de :score/20 n\'est pas atteint.', { score: evaluation.pass_score }) }}
+                {{
+                    isPassed
+                        ? $t('Réussi. Le seuil était de :score/20.', { score: evaluation.pass_score })
+                        : $t("Le seuil de :score/20 n'est pas atteint.", { score: evaluation.pass_score })
+                }}
             </p>
             <ScoreMark :value="attempt.score" :pass="evaluation.pass_score" size="lg" />
         </div>
@@ -59,13 +90,26 @@ const tone = (question: GradedQuestion) => (question.score === null ? 'text-ink-
                     <template #margin>
                         <div class="pt-6 pb-5">
                             <p class="font-bold">{{ question.position }}</p>
-                            <p class="hand mt-1 text-lg" :class="tone(question)" dir="ltr">{{ question.score === null ? '–' : formatNumber(question.score, 2) }}/{{ formatNumber(question.points, 2) }}</p>
+                            <p class="mt-1 hand text-lg" :class="tone(question)" dir="ltr">
+                                {{ question.score === null ? '–' : formatNumber(question.score, 2) }}/{{
+                                    formatNumber(question.points, 2)
+                                }}
+                            </p>
                         </div>
                     </template>
                     <div class="border-b pt-6 pb-6">
                         <QuestionReview :question="question" />
-                        <p v-if="question.explanation" dir="auto" class="text-pen-green mt-3">{{ question.explanation }}</p>
-                        <p v-for="comment in question.comments" :key="comment" dir="auto" class="hand text-pen-red mt-3">{{ comment }}</p>
+                        <p v-if="question.explanation" dir="auto" class="mt-3 text-pen-green">
+                            {{ question.explanation }}
+                        </p>
+                        <p
+                            v-for="comment in question.comments"
+                            :key="comment"
+                            dir="auto"
+                            class="mt-3 hand text-pen-red"
+                        >
+                            {{ comment }}
+                        </p>
                     </div>
                 </CopyRow>
             </li>

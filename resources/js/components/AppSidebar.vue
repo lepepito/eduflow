@@ -18,14 +18,20 @@ const isActive = (href: string, isHome: boolean) => (isHome ? isCurrentUrl(href)
 </script>
 
 <template>
-    <div class="seyes-faint bg-tint flex h-full flex-col [--cell:2.5rem]">
-        <Link :href="user.home" class="bg-tint border-rule flex h-20 shrink-0 items-center border-b px-5" :aria-label="$t('Accueil')">
+    <div class="flex h-full flex-col bg-tint seyes-faint [--cell:2.5rem]">
+        <Link
+            :href="user.home"
+            class="flex h-20 shrink-0 items-center border-b border-rule bg-tint px-5"
+            :aria-label="$t('Accueil')"
+        >
             <AppLogo />
         </Link>
 
         <nav class="min-h-0 flex-1 overflow-y-auto pb-6" :aria-label="$t('Navigation principale')">
             <template v-for="section in sections" :key="section.role">
-                <p v-if="sections.length > 1" class="text-ink-soft flex h-10 items-end px-5 pb-1 text-sm">{{ $t(section.label) }}</p>
+                <p v-if="sections.length > 1" class="flex h-10 items-end px-5 pb-1 text-sm text-ink-soft">
+                    {{ $t(section.label) }}
+                </p>
                 <ul>
                     <li v-for="item in section.items" :key="item.title" class="h-10">
                         <Link
@@ -35,19 +41,25 @@ const isActive = (href: string, isHome: boolean) => (isHome ? isCurrentUrl(href)
                         >
                             <component
                                 :is="item.icon"
-                                class="text-ink-soft group-aria-[current=page]:text-ink group-hover:text-pen-blue mb-[3px] size-[1.125rem] shrink-0"
+                                class="mb-[3px] size-[1.125rem] shrink-0 text-ink-soft group-hover:text-pen-blue group-aria-[current=page]:text-ink"
                                 aria-hidden="true"
                             />
-                            <span class="group-aria-[current=page]:marker group-hover:text-pen-blue group-aria-[current=page]:text-ink -mx-1.5 px-1.5 leading-6 group-aria-[current=page]:font-bold">
+                            <span
+                                class="-mx-1.5 px-1.5 leading-6 group-hover:text-pen-blue group-aria-[current=page]:marker group-aria-[current=page]:font-bold group-aria-[current=page]:text-ink"
+                            >
                                 {{ $t(item.title) }}
                             </span>
-                            <span v-if="item.count" class="bg-pen-red text-primary-foreground tabular ms-auto mb-0.5 rounded-full px-1.5 text-xs leading-5 font-bold">{{ item.count }}</span>
+                            <span
+                                v-if="item.count"
+                                class="ms-auto mb-0.5 rounded-full bg-pen-red px-1.5 text-xs leading-5 font-bold text-primary-foreground tabular"
+                                >{{ item.count }}</span
+                            >
                         </Link>
                     </li>
                 </ul>
             </template>
         </nav>
 
-        <div class="bg-tint border-t p-2"><NavUser /></div>
+        <div class="border-t bg-tint p-2"><NavUser /></div>
     </div>
 </template>

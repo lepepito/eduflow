@@ -18,9 +18,13 @@ onUnmounted(router.on('navigate', () => (isMenuOpen.value = false)));
 
 <template>
     <div class="min-h-svh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-        <a href="#contenu" class="bg-paper sr-only z-50 rounded px-4 py-2 focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{{ $t('Aller au contenu') }}</a>
+        <a
+            href="#contenu"
+            class="sr-only z-50 rounded bg-paper px-4 py-2 focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
+            >{{ $t('Aller au contenu') }}</a
+        >
 
-        <aside class="border-margin sticky top-0 hidden h-svh border-e-2 lg:block">
+        <aside class="sticky top-0 hidden h-svh border-e-2 border-margin lg:block">
             <AppSidebar />
         </aside>
 
@@ -28,9 +32,15 @@ onUnmounted(router.on('navigate', () => (isMenuOpen.value = false)));
             <header class="flex h-14 items-center gap-1 px-3 sm:px-8">
                 <Sheet v-model:open="isMenuOpen">
                     <SheetTrigger as-child>
-                        <Button variant="ghost" size="icon" class="lg:hidden" :aria-label="$t('Ouvrir le menu')"><Menu class="size-5" /></Button>
+                        <Button variant="ghost" size="icon" class="lg:hidden" :aria-label="$t('Ouvrir le menu')"
+                            ><Menu class="size-5"
+                        /></Button>
                     </SheetTrigger>
-                    <SheetContent :side="isRtl ? 'right' : 'left'" class="border-margin w-72 border-e-2 p-0 [&>button]:hidden" :aria-describedby="undefined">
+                    <SheetContent
+                        :side="isRtl ? 'right' : 'left'"
+                        class="w-72 border-e-2 border-margin p-0 [&>button]:hidden"
+                        :aria-describedby="undefined"
+                    >
                         <SheetTitle class="sr-only">{{ $t('Menu') }}</SheetTitle>
                         <AppSidebar />
                     </SheetContent>

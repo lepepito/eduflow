@@ -18,18 +18,41 @@ const form = useForm({ name: user.value.name, email: user.value.email });
     <Head :title="$t('Profil')" />
     <section>
         <form class="grid gap-5" @submit.prevent="form.submit(update())">
-            <Field :label="$t('Prénom et nom')" for="name" :hint="$t('Tel qu\'il apparaîtra sur vos certificats.')" :error="form.errors.name">
+            <Field
+                :label="$t('Prénom et nom')"
+                for="name"
+                :hint="$t('Tel qu\'il apparaîtra sur vos certificats.')"
+                :error="form.errors.name"
+            >
                 <Input id="name" v-model="form.name" name="name" required autocomplete="name" />
             </Field>
             <Field :label="$t('Adresse e-mail')" for="email" :error="form.errors.email">
-                <Input id="email" v-model="form.email" type="email" name="email" required autocomplete="username" dir="ltr" />
+                <Input
+                    id="email"
+                    v-model="form.email"
+                    type="email"
+                    name="email"
+                    required
+                    autocomplete="username"
+                    dir="ltr"
+                />
             </Field>
-            <Button class="justify-self-start" :disabled="form.processing || !form.isDirty" data-test="update-profile-button">{{ $t('Enregistrer') }}</Button>
+            <Button
+                class="justify-self-start"
+                :disabled="form.processing || !form.isDirty"
+                data-test="update-profile-button"
+                >{{ $t('Enregistrer') }}</Button
+            >
         </form>
     </section>
     <section>
-        <SectionTitle :title="$t('Mes données')" :description="$t('Un fichier JSON avec votre profil, vos inscriptions, vos notes et vos messages.')" />
-        <Button variant="outline" as-child><a :href="exportMethod.url()"><Download />{{ $t('Télécharger mes données') }}</a></Button>
+        <SectionTitle
+            :title="$t('Mes données')"
+            :description="$t('Un fichier JSON avec votre profil, vos inscriptions, vos notes et vos messages.')"
+        />
+        <Button variant="outline" as-child
+            ><a :href="exportMethod.url()"><Download />{{ $t('Télécharger mes données') }}</a></Button
+        >
     </section>
     <DeleteUser />
 </template>

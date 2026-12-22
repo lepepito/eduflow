@@ -20,15 +20,20 @@ const user = computed(() => page.props.auth.user!);
 
 <template>
     <DropdownMenu>
-        <DropdownMenuTrigger class="hover:bg-secondary flex w-full items-center gap-2.5 rounded-md p-2" data-test="user-menu">
+        <DropdownMenuTrigger
+            class="flex w-full items-center gap-2.5 rounded-md p-2 hover:bg-secondary"
+            data-test="user-menu"
+        >
             <UserInfo :name="user.name" :detail="$t(user.role_label)" />
-            <ChevronsUpDown class="text-ink-soft size-4 shrink-0" aria-hidden="true" />
+            <ChevronsUpDown class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent class="w-(--reka-dropdown-menu-trigger-width) min-w-60" side="top" align="start">
             <DropdownMenuLabel class="font-normal">
                 <span class="block font-medium">{{ user.name }}</span>
-                <span class="text-ink-soft block truncate text-sm" dir="ltr">{{ user.email }}</span>
-                <span v-if="user.institution" class="text-ink-soft mt-1 block text-sm">{{ $join(user.institution.name, user.institution.city) }}</span>
+                <span class="block truncate text-sm text-ink-soft" dir="ltr">{{ user.email }}</span>
+                <span v-if="user.institution" class="mt-1 block text-sm text-ink-soft">{{
+                    $join(user.institution.name, user.institution.city)
+                }}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem as-child>

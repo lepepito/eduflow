@@ -62,7 +62,9 @@ export function navigationFor(roles: Role[], pending: Record<string, number> = {
                 { title: 'Banques de questions', href: teach.banks.index(), icon: LibraryBig },
                 { title: 'Corrections', href: teach.grading.index(), icon: PenLine, count: pending.grading },
                 // Seulement pour un formateur désigné comme surveillant d'une salle.
-                ...(pending.rooms && !roles.includes('proctor') ? [{ title: 'Salles d\'examen', href: proctor.dashboard(), icon: DoorOpen }] : []),
+                ...(pending.rooms && !roles.includes('proctor')
+                    ? [{ title: "Salles d'examen", href: proctor.dashboard(), icon: DoorOpen }]
+                    : []),
             ],
         },
         manager: {
@@ -82,7 +84,7 @@ export function navigationFor(roles: Role[], pending: Record<string, number> = {
         proctor: {
             role: 'proctor',
             label: 'Surveillance',
-            items: [{ title: 'Salles d\'examen', href: proctor.dashboard(), icon: DoorOpen }],
+            items: [{ title: "Salles d'examen", href: proctor.dashboard(), icon: DoorOpen }],
         },
         admin: {
             role: 'admin',

@@ -27,9 +27,13 @@ const emit = defineEmits<{ completed: [] }>();
 const video = ref<HTMLVideoElement>();
 const position = ref(props.startAt);
 const resumedAt = ref<number | null>(null);
-const captionsUrl = props.media.captions ? URL.createObjectURL(new Blob([props.media.captions], { type: 'text/vtt' })) : null;
+const captionsUrl = props.media.captions
+    ? URL.createObjectURL(new Blob([props.media.captions], { type: 'text/vtt' }))
+    : null;
 
-const currentChapter = computed(() => props.media.chapters.findLast((chapter) => chapter.at_seconds <= position.value + 0.5));
+const currentChapter = computed(() =>
+    props.media.chapters.findLast((chapter) => chapter.at_seconds <= position.value + 0.5),
+);
 
 function resume() {
     const isFinished = props.media.duration_s !== null && props.startAt >= props.media.duration_s - 2;
@@ -75,7 +79,12 @@ async function send(keepalive = false) {
     watched = 0;
 
     try {
-        const { completed } = await http<{ completed: boolean }>('POST', props.activityUrl, { seconds, position: video.value.currentTime }, { keepalive });
+        const { completed } = await http<{ completed: boolean }>(
+            'POST',
+            props.activityUrl,
+            { seconds, position: video.value.currentTime },
+            { keepalive },
+        );
 
         if (completed) {
             emit('completed');
@@ -113,10 +122,15 @@ const note = useForm({ at_seconds: 0, body: '' });
 
 function addNote() {
     note.at_seconds = Math.floor(position.value);
-    note.submit(learn.notes.store(props.media.id), { preserveScroll: true, preserveState: true, onSuccess: () => note.reset() });
+    note.submit(learn.notes.store(props.media.id), {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => note.reset(),
+    });
 }
 
-const removeNote = (id: number) => router.delete(learn.notes.destroy.url(id), { preserveScroll: true, preserveState: true });
+const removeNote = (id: number) =>
+    router.delete(learn.notes.destroy.url(id), { preserveScroll: true, preserveState: true });
 </script>
 
 <template>
@@ -135,9 +149,14 @@ const removeNote = (id: number) => router.delete(learn.notes.destroy.url(id), { 
         >
             <track v-if="captionsUrl" kind="captions" :src="captionsUrl" srclang="fr" label="Français" default />
         </video>
-        <p v-if="resumedAt !== null" class="bg-tint flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+        <p
+            v-if="resumedAt !== null"
+            class="flex flex-wrap items-center justify-between gap-2 bg-tint px-4 py-2 text-sm"
+        >
             {{ $t('Reprise à :time, là où vous vous étiez arrêté.', { time: formatClock(resumedAt) }) }}
-            <button type="button" class="text-pen-blue underline underline-offset-4" @click="seek(0)">{{ $t('Revoir depuis le début') }}</button>
+            <button type="button" class="text-pen-blue underline underline-offset-4" @click="seek(0)">
+                {{ $t('Revoir depuis le début') }}
+            </button>
         </p>
 
         <div class="mt-6 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
@@ -147,12 +166,16 @@ const removeNote = (id: number) => router.delete(learn.notes.destroy.url(id), { 
                     <li v-for="chapter in media.chapters" :key="chapter.at_seconds">
                         <button
                             type="button"
-                            class="hover:text-pen-blue flex w-full items-baseline gap-3 py-1 text-start"
+                            class="flex w-full items-baseline gap-3 py-1 text-start hover:text-pen-blue"
                             :aria-current="currentChapter === chapter ? 'true' : undefined"
                             @click="seek(chapter.at_seconds)"
                         >
-                            <span class="text-ink-soft tabular w-12 shrink-0 font-mono text-sm" dir="ltr">{{ formatClock(chapter.at_seconds) }}</span>
-                            <span class="-mx-1 px-1" :class="{ 'marker font-bold': currentChapter === chapter }">{{ chapter.title }}</span>
+                            <span class="w-12 shrink-0 font-mono text-sm text-ink-soft tabular" dir="ltr">{{
+                                formatClock(chapter.at_seconds)
+                            }}</span>
+                            <span class="-mx-1 px-1" :class="{ 'marker font-bold': currentChapter === chapter }">{{
+                                chapter.title
+                            }}</span>
                         </button>
                     </li>
                 </ol>
@@ -161,13 +184,33 @@ const removeNote = (id: number) => router.delete(learn.notes.destroy.url(id), { 
                 <h2 class="font-bold">{{ $t('Mes notes') }}</h2>
                 <ul v-if="media.notes.length" class="mt-2">
                     <li v-for="item in media.notes" :key="item.id" class="group flex items-baseline gap-3 py-1">
-                        <button type="button" class="text-pen-blue tabular w-12 shrink-0 text-start font-mono text-sm underline underline-offset-4" dir="ltr" @click="seek(item.at_seconds)">{{ formatClock(item.at_seconds) }}</button>
+                        <button
+                            type="button"
+                            class="w-12 shrink-0 text-start font-mono text-sm text-pen-blue tabular underline underline-offset-4"
+                            dir="ltr"
+                            @click="seek(item.at_seconds)"
+                        >
+                            {{ formatClock(item.at_seconds) }}
+                        </button>
                         <span dir="auto" class="min-w-0 flex-1">{{ item.body }}</span>
-                        <button type="button" class="text-ink-soft hover:text-pen-red self-center" :aria-label="$t('Supprimer la note')" @click="removeNote(item.id)"><Trash2 class="size-4" /></button>
+                        <button
+                            type="button"
+                            class="self-center text-ink-soft hover:text-pen-red"
+                            :aria-label="$t('Supprimer la note')"
+                            @click="removeNote(item.id)"
+                        >
+                            <Trash2 class="size-4" />
+                        </button>
                     </li>
                 </ul>
                 <form class="mt-3 flex gap-2" @submit.prevent="addNote">
-                    <Input v-model="note.body" maxlength="1000" required :aria-label="$t('Nouvelle note')" :placeholder="$t('Note à :time', { time: formatClock(position) })" />
+                    <Input
+                        v-model="note.body"
+                        maxlength="1000"
+                        required
+                        :aria-label="$t('Nouvelle note')"
+                        :placeholder="$t('Note à :time', { time: formatClock(position) })"
+                    />
                     <Button type="submit" variant="outline" :disabled="note.processing">{{ $t('Ajouter') }}</Button>
                 </form>
                 <InputError :message="note.errors.body" />

@@ -37,14 +37,24 @@ type Lesson = {
 const props = defineProps<{
     course: CourseHeader;
     lesson: Lesson;
-    media: { id: number; kind: string; title: string; size: number; url: string; chapters: string; captions: string | null } | null;
+    media: {
+        id: number;
+        kind: string;
+        title: string;
+        size: number;
+        url: string;
+        chapters: string;
+        captions: string | null;
+    } | null;
     library: { id: number; title: string; kind: string }[];
     quizzes: { id: number; title: string }[];
     references: RuleReferences;
 }>();
 
 const params = { course: props.course.slug, lesson: props.lesson.id };
-const { state, savedAt, change, flush } = useAutosave<Lesson & { media_id: number | null }>((changes, keepalive) => http('PUT', teach.lessons.update.url(params), changes, { keepalive }));
+const { state, savedAt, change, flush } = useAutosave<Lesson & { media_id: number | null }>((changes, keepalive) =>
+    http('PUT', teach.lessons.update.url(params), changes, { keepalive }),
+);
 
 const title = ref(props.lesson.title);
 const duration = ref(props.lesson.duration_min);
@@ -58,7 +68,10 @@ watch(quiz, (value) => change({ evaluation_id: value }, 100));
 watch(rule, (value) => change({ unlock_rule: value }));
 
 // Une leçon ne dépend pas d'elle-même.
-const references = { ...props.references, lessons: props.references.lessons.filter((item) => item.key !== props.lesson.key) };
+const references = {
+    ...props.references,
+    lessons: props.references.lessons.filter((item) => item.key !== props.lesson.key),
+};
 
 async function useMedia(id: number | null) {
     change({ media_id: id }, 0);
@@ -70,40 +83,100 @@ async function useMedia(id: number | null) {
 <template>
     <Head :title="title" />
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link :href="teach.content.show(course.slug)" class="text-ink-soft hover:text-pen-blue inline-flex items-center gap-1.5 text-sm"><ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{ $join(course.title, lesson.module) }}</Link>
+        <Link
+            :href="teach.content.show(course.slug)"
+            class="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-pen-blue"
+            ><ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{
+                $join(course.title, lesson.module)
+            }}</Link
+        >
         <p class="text-sm" role="status" :class="state === 'error' ? 'text-pen-red' : 'text-ink-soft'">
-            {{ state === 'error' ? $t('Pas encore enregistré, nouvel essai dans 5 secondes') : state === 'pending' || state === 'saving' ? $t('Enregistrement…') : savedAt ? $t('Enregistré à :time', { time: formatTime(savedAt) }) : $t('Enregistrement automatique') }}
+            {{
+                state === 'error'
+                    ? $t('Pas encore enregistré, nouvel essai dans 5 secondes')
+                    : state === 'pending' || state === 'saving'
+                      ? $t('Enregistrement…')
+                      : savedAt
+                        ? $t('Enregistré à :time', { time: formatTime(savedAt) })
+                        : $t('Enregistrement automatique')
+            }}
         </p>
     </div>
 
-    <input v-model="title" class="placeholder:text-ink-soft w-full border-b border-transparent bg-transparent text-3xl leading-tight font-bold tracking-tight outline-none hover:border-[var(--rule-strong)] focus:border-[var(--blue)]" maxlength="150" :aria-label="$t('Titre de la leçon')" :placeholder="$t('Titre de la leçon')" />
+    <input
+        v-model="title"
+        class="w-full border-b border-transparent bg-transparent text-3xl leading-tight font-bold tracking-tight outline-none placeholder:text-ink-soft hover:border-[var(--rule-strong)] focus:border-[var(--blue)]"
+        maxlength="150"
+        :aria-label="$t('Titre de la leçon')"
+        :placeholder="$t('Titre de la leçon')"
+    />
 
     <div class="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div class="min-w-0 space-y-10">
             <section v-if="lesson.type === 'video' || lesson.type === 'document'">
                 <template v-if="media">
-                    <video v-if="media.kind === 'video'" :src="media.url" controls class="aspect-video w-full bg-black" />
-                    <iframe v-else :src="media.url" :title="media.title" class="border-rule-strong h-[60vh] w-full border" />
-                    <button type="button" class="text-pen-blue mt-2 text-sm underline underline-offset-4" @click="useMedia(null)">{{ $t('Choisir un autre fichier') }}</button>
+                    <video
+                        v-if="media.kind === 'video'"
+                        :src="media.url"
+                        controls
+                        class="aspect-video w-full bg-black"
+                    />
+                    <iframe
+                        v-else
+                        :src="media.url"
+                        :title="media.title"
+                        class="h-[60vh] w-full border border-rule-strong"
+                    />
+                    <button
+                        type="button"
+                        class="mt-2 text-sm text-pen-blue underline underline-offset-4"
+                        @click="useMedia(null)"
+                    >
+                        {{ $t('Choisir un autre fichier') }}
+                    </button>
                     <VideoDetails v-if="media.kind === 'video'" :key="media.id" :media="media" class="mt-6" />
                 </template>
                 <template v-else>
                     <MediaUpload :kind="lesson.type" @uploaded="useMedia($event.id)" />
-                    <Field v-if="library.some((item) => item.kind === lesson.type)" class="mt-4 max-w-md" :label="$t('Ou reprendre un fichier déjà envoyé')" for="library">
+                    <Field
+                        v-if="library.some((item) => item.kind === lesson.type)"
+                        class="mt-4 max-w-md"
+                        :label="$t('Ou reprendre un fichier déjà envoyé')"
+                        for="library"
+                    >
                         <NativeSelect id="library" :model-value="''" @update:model-value="useMedia(Number($event))">
                             <option value="" disabled>{{ $t('Choisir') }}</option>
-                            <option v-for="item in library.filter((entry) => entry.kind === lesson.type)" :key="item.id" :value="item.id">{{ item.title }}</option>
+                            <option
+                                v-for="item in library.filter((entry) => entry.kind === lesson.type)"
+                                :key="item.id"
+                                :value="item.id"
+                            >
+                                {{ item.title }}
+                            </option>
                         </NativeSelect>
                     </Field>
                 </template>
             </section>
 
-            <Field v-if="lesson.type === 'quiz'" :label="$t('Quiz de cette leçon')" for="quiz" :hint="$t('Le quiz se prépare dans l\'onglet Évaluations. La leçon est terminée quand l\'apprenant atteint le seuil.')">
+            <Field
+                v-if="lesson.type === 'quiz'"
+                :label="$t('Quiz de cette leçon')"
+                for="quiz"
+                :hint="
+                    $t(
+                        'Le quiz se prépare dans l\'onglet Évaluations. La leçon est terminée quand l\'apprenant atteint le seuil.',
+                    )
+                "
+            >
                 <NativeSelect id="quiz" v-model="quiz" class="max-w-md">
                     <option :value="null">{{ $t('Choisir un quiz') }}</option>
                     <option v-for="item in quizzes" :key="item.id" :value="item.id">{{ item.title }}</option>
                 </NativeSelect>
-                <Link :href="teach.evaluations.create(course.slug, { query: { kind: 'quiz' } })" class="text-pen-blue text-sm underline underline-offset-4">{{ $t('Préparer un nouveau quiz') }}</Link>
+                <Link
+                    :href="teach.evaluations.create(course.slug, { query: { kind: 'quiz' } })"
+                    class="text-sm text-pen-blue underline underline-offset-4"
+                    >{{ $t('Préparer un nouveau quiz') }}</Link
+                >
             </Field>
 
             <section>
@@ -112,18 +185,38 @@ async function useMedia(id: number | null) {
             </section>
 
             <section>
-                <SectionTitle :title="$t('Conditions d\'accès')" :description="$t('La leçon reste verrouillée tant qu\'elles ne sont pas remplies. L\'apprenant voit ce qu\'il lui manque.')" />
+                <SectionTitle
+                    :title="$t('Conditions d\'accès')"
+                    :description="
+                        $t(
+                            'La leçon reste verrouillée tant qu\'elles ne sont pas remplies. L\'apprenant voit ce qu\'il lui manque.',
+                        )
+                    "
+                />
                 <RuleBuilder v-model="rule" :references="references" />
             </section>
         </div>
 
         <aside class="space-y-6 lg:sticky lg:top-6 lg:self-start">
-            <Field :label="$t('Durée estimée (minutes)')" for="duration"><Input id="duration" v-model.number="duration" type="number" min="1" max="600" class="w-28" /></Field>
+            <Field :label="$t('Durée estimée (minutes)')" for="duration"
+                ><Input id="duration" v-model.number="duration" type="number" min="1" max="600" class="w-28"
+            /></Field>
             <label class="flex items-start justify-between gap-4">
-                <span><span class="block text-sm font-medium">{{ $t('Obligatoire') }}</span><span class="text-ink-soft text-sm">{{ $t('Compte dans la progression et le certificat.') }}</span></span>
+                <span
+                    ><span class="block text-sm font-medium">{{ $t('Obligatoire') }}</span
+                    ><span class="text-sm text-ink-soft">{{
+                        $t('Compte dans la progression et le certificat.')
+                    }}</span></span
+                >
                 <Switch v-model="required" class="mt-0.5" />
             </label>
-            <ConfirmButton :title="$t('Supprimer cette leçon ?')" :description="$t('Elle disparaît du brouillon. La version publiée n\'est pas touchée.')" :action="$t('Supprimer la leçon')" variant="ghost" @confirm="router.delete(teach.lessons.destroy.url(params))">
+            <ConfirmButton
+                :title="$t('Supprimer cette leçon ?')"
+                :description="$t('Elle disparaît du brouillon. La version publiée n\'est pas touchée.')"
+                :action="$t('Supprimer la leçon')"
+                variant="ghost"
+                @confirm="router.delete(teach.lessons.destroy.url(params))"
+            >
                 <Trash2 class="text-pen-red" />{{ $t('Supprimer la leçon') }}
             </ConfirmButton>
         </aside>

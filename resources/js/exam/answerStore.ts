@@ -10,7 +10,8 @@ type StoredAnswer = LocalAnswer & { attempt_id: number };
 const open = (): Promise<IDBDatabase> =>
     new Promise((resolve, reject) => {
         const request = indexedDB.open('eduflow-exam', 1);
-        request.onupgradeneeded = () => request.result.createObjectStore('answers', { keyPath: ['attempt_id', 'question_id'] });
+        request.onupgradeneeded = () =>
+            request.result.createObjectStore('answers', { keyPath: ['attempt_id', 'question_id'] });
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
     });
@@ -31,10 +32,14 @@ const byAttempt = (attemptId: number) => IDBKeyRange.bound([attemptId, 0], [atte
 
 // Navigation privée ou stockage refusé : la file reste alors en mémoire, l'examen continue.
 export const answerStore = {
-    all: (attemptId: number): Promise<LocalAnswer[]> => run<StoredAnswer[]>('readonly', (store) => store.getAll(byAttempt(attemptId))).catch(() => []),
-    put: (attemptId: number, answer: LocalAnswer): Promise<void> => run('readwrite', (store) => store.put({ ...answer, attempt_id: attemptId })).then(noop, noop),
-    remove: (attemptId: number, questionId: number): Promise<void> => run('readwrite', (store) => store.delete([attemptId, questionId])).then(noop, noop),
-    clear: (attemptId: number): Promise<void> => run('readwrite', (store) => store.delete(byAttempt(attemptId))).then(noop, noop),
+    all: (attemptId: number): Promise<LocalAnswer[]> =>
+        run<StoredAnswer[]>('readonly', (store) => store.getAll(byAttempt(attemptId))).catch(() => []),
+    put: (attemptId: number, answer: LocalAnswer): Promise<void> =>
+        run('readwrite', (store) => store.put({ ...answer, attempt_id: attemptId })).then(noop, noop),
+    remove: (attemptId: number, questionId: number): Promise<void> =>
+        run('readwrite', (store) => store.delete([attemptId, questionId])).then(noop, noop),
+    clear: (attemptId: number): Promise<void> =>
+        run('readwrite', (store) => store.delete(byAttempt(attemptId))).then(noop, noop),
 };
 
 function noop() {}

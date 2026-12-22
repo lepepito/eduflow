@@ -48,7 +48,12 @@ export function useAnswerQueue(options: {
     };
 
     function setAnswer(questionId: number, value: AnswerValue) {
-        const answer: LocalAnswer = { question_id: questionId, value: value === null ? null : JSON.parse(JSON.stringify(value)), seq: ++seq, client_at: new Date(options.now()).toISOString() };
+        const answer: LocalAnswer = {
+            question_id: questionId,
+            value: value === null ? null : JSON.parse(JSON.stringify(value)),
+            seq: ++seq,
+            client_at: new Date(options.now()).toISOString(),
+        };
         values.set(questionId, value);
         setPending((map) => map.set(questionId, answer));
         void answerStore.put(options.attemptId, answer);

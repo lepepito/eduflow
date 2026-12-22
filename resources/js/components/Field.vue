@@ -10,7 +10,7 @@ defineProps<{ label: string; for?: string; hint?: string; error?: string }>();
     <div class="grid content-start gap-1.5">
         <Label :for="$props.for">{{ label }}</Label>
         <slot />
-        <p v-if="hint && !error" class="text-ink-soft text-sm">{{ hint }}</p>
+        <p v-if="hint && !error" class="text-sm text-ink-soft">{{ hint }}</p>
         <InputError :message="error" />
     </div>
 </template>

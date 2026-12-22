@@ -4,7 +4,13 @@ import { echo, isLive } from '@/lib/echo';
 import { http } from '@/lib/http';
 import proctor from '@/routes/proctor';
 
-export type Incident = { id: number; type: string; label: string; details: Record<string, string | number> | null; created_at: string };
+export type Incident = {
+    id: number;
+    type: string;
+    label: string;
+    details: Record<string, string | number> | null;
+    created_at: string;
+};
 export type Seat = {
     id: number;
     seat: number;
@@ -21,7 +27,11 @@ export type Seat = {
     extra_time_percent: number;
     incidents: Incident[];
 };
-export type RoomState = { server_now: string; attempts: Seat[]; messages: { id: number; body: string; created_at: string }[] };
+export type RoomState = {
+    server_now: string;
+    attempts: Seat[];
+    messages: { id: number; body: string; created_at: string }[];
+};
 
 type Feed =
     | { kind: 'progress'; payload: { attempt_id: number; answered: number; last_seen_at: string } }
@@ -95,9 +105,11 @@ export function useRoom(roomId: number, initial: RoomState, onIncident: (seat: S
         }
     }
 
-    const elapsed = (iso: string | null) => (iso === null ? Infinity : Math.max(0, (second.value - Date.parse(iso)) / 1000));
+    const elapsed = (iso: string | null) =>
+        iso === null ? Infinity : Math.max(0, (second.value - Date.parse(iso)) / 1000);
     const isOffline = (seat: Seat) => seat.status === 'in_progress' && elapsed(seat.last_seen_at) > OFFLINE_AFTER;
-    const remaining = (seat: Seat) => (seat.deadline_at === null ? null : Math.max(0, Math.ceil((Date.parse(seat.deadline_at) - second.value) / 1000)));
+    const remaining = (seat: Seat) =>
+        seat.deadline_at === null ? null : Math.max(0, Math.ceil((Date.parse(seat.deadline_at) - second.value) / 1000));
 
     let ticker = 0;
     let poller = 0;

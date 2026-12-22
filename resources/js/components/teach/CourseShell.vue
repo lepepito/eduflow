@@ -8,7 +8,15 @@ import { show as catalog } from '@/routes/catalog';
 import forum from '@/routes/forum';
 import teach from '@/routes/teach';
 
-export type CourseHeader = { title: string; slug: string; code: string; cover: string; is_mine: boolean; is_published: boolean; evaluations: number };
+export type CourseHeader = {
+    title: string;
+    slug: string;
+    code: string;
+    cover: string;
+    is_mine: boolean;
+    is_published: boolean;
+    evaluations: number;
+};
 const props = defineProps<{ course: CourseHeader }>();
 
 // Le contenu et les réglages appartiennent à l'auteur ; les autres formateurs suivent leur groupe.
@@ -26,8 +34,14 @@ const tabs = computed(() => [
         <CourseCover :title="course.title" :cover="course.cover" size="sm" />
         <div class="min-w-0 flex-1">
             <h1 class="text-2xl leading-tight font-bold tracking-tight">{{ course.title }}</h1>
-            <p class="text-ink-soft text-sm">
-                {{ course.code }}<template v-if="course.is_published">, <Link :href="catalog(course.slug)" class="underline underline-offset-4">{{ $t('voir la page publique') }}</Link></template>
+            <p class="text-sm text-ink-soft">
+                {{ course.code
+                }}<template v-if="course.is_published"
+                    >,
+                    <Link :href="catalog(course.slug)" class="underline underline-offset-4">{{
+                        $t('voir la page publique')
+                    }}</Link></template
+                >
             </p>
         </div>
         <slot name="actions" />

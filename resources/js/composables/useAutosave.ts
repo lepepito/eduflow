@@ -6,7 +6,10 @@ export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error';
  * Enregistre pendant la frappe. Les changements s'accumulent, partent après une pause, et sont
  * renvoyés tant que le serveur ne les a pas confirmés.
  */
-export function useAutosave<T extends object>(save: (changes: Partial<T>, keepalive: boolean) => Promise<unknown>, delay = 900) {
+export function useAutosave<T extends object>(
+    save: (changes: Partial<T>, keepalive: boolean) => Promise<unknown>,
+    delay = 900,
+) {
     const state = ref<SaveState>('idle');
     const savedAt = ref<string | null>(null);
     let changes: Partial<T> = {};

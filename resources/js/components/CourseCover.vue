@@ -5,10 +5,10 @@ import { computed } from 'vue';
  * Un cours est un cahier : une couverture de couleur, comme les protège-cahiers
  * que l'école impose par matière, et une étiquette écrite à la main.
  */
-const props = withDefaults(
-    defineProps<{ title: string; code?: string; cover: string; size?: 'sm' | 'md' | 'lg' }>(),
-    { size: 'md', code: undefined },
-);
+const props = withDefaults(defineProps<{ title: string; code?: string; cover: string; size?: 'sm' | 'md' | 'lg' }>(), {
+    size: 'md',
+    code: undefined,
+});
 
 const COLORS: Record<string, string> = {
     bleu: '#2c4bd8',
@@ -44,8 +44,7 @@ const color = computed(() => COLORS[props.cover] ?? COLORS.bleu);
     border-end-end-radius: 9px;
     background:
         repeating-linear-gradient(45deg, rgb(255 255 255 / 7%) 0 1.5px, transparent 1.5px 6px),
-        repeating-linear-gradient(-45deg, rgb(0 0 0 / 5%) 0 1.5px, transparent 1.5px 6px),
-        var(--cover);
+        repeating-linear-gradient(-45deg, rgb(0 0 0 / 5%) 0 1.5px, transparent 1.5px 6px), var(--cover);
     overflow: hidden;
 }
 
@@ -82,7 +81,11 @@ const color = computed(() => COLORS[props.cover] ?? COLORS.bleu);
     font-size: 7.4cqi;
     line-height: var(--line);
     /* L'étiquette est lignée : le titre se pose dessus. */
-    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), #c9cff0 calc(var(--line) - 1px) var(--line));
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--line) - 1px),
+        #c9cff0 calc(var(--line) - 1px) var(--line)
+    );
     background-position-y: -1.6cqi;
     display: -webkit-box;
     -webkit-box-orient: vertical;

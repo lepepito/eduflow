@@ -29,7 +29,9 @@ const when = computed(() => {
         return t('Ouvre le :date', { date: formatDateTime(opens_at) });
     }
 
-    return closes_at && ['open', 'locked', 'in_progress'].includes(state) ? t('À rendre avant le :date', { date: formatDateTime(closes_at) }) : null;
+    return closes_at && ['open', 'locked', 'in_progress'].includes(state)
+        ? t('À rendre avant le :date', { date: formatDateTime(closes_at) })
+        : null;
 });
 </script>
 
@@ -38,12 +40,21 @@ const when = computed(() => {
         <CourseCover :title="evaluation.course.title" :cover="evaluation.course.cover" size="sm" />
         <div class="min-w-0 flex-1">
             <Link
-                :href="evaluation.state === 'graded' && evaluation.last_attempt_id ? learn.attempts.show(evaluation.last_attempt_id) : learn.evaluations.show(evaluation.id)"
-                class="group-hover:text-pen-blue font-medium after:absolute after:inset-0"
+                :href="
+                    evaluation.state === 'graded' && evaluation.last_attempt_id
+                        ? learn.attempts.show(evaluation.last_attempt_id)
+                        : learn.evaluations.show(evaluation.id)
+                "
+                class="font-medium group-hover:text-pen-blue after:absolute after:inset-0"
                 >{{ evaluation.title }}</Link
             >
-            <p class="text-ink-soft text-sm">
-                {{ $join(when ?? evaluation.course.title, evaluation.duration_min && formatDuration(evaluation.duration_min)) }}
+            <p class="text-sm text-ink-soft">
+                {{
+                    $join(
+                        when ?? evaluation.course.title,
+                        evaluation.duration_min && formatDuration(evaluation.duration_min),
+                    )
+                }}
             </p>
         </div>
         <ScoreMark v-if="evaluation.score !== null" :value="evaluation.score" />

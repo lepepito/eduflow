@@ -37,17 +37,30 @@ function done() {
         <DialogContent class="sm:max-w-md">
             <DialogHeader>
                 <DialogTitle>{{ $t('Activer la double authentification') }}</DialogTitle>
-                <DialogDescription>{{ $t('Scannez ce code avec une application d\'authentification, puis recopiez les six chiffres qu\'elle affiche.') }}</DialogDescription>
+                <DialogDescription>{{
+                    $t(
+                        "Scannez ce code avec une application d'authentification, puis recopiez les six chiffres qu'elle affiche.",
+                    )
+                }}</DialogDescription>
             </DialogHeader>
-            <InputError v-if="errors.length" :message="$t('Le code n\'a pas pu être chargé. Fermez cette fenêtre et recommencez.')" />
+            <InputError
+                v-if="errors.length"
+                :message="$t('Le code n\'a pas pu être chargé. Fermez cette fenêtre et recommencez.')"
+            />
             <div class="mx-auto flex size-52 items-center justify-center bg-white p-3 [&_svg]:size-full">
                 <Spinner v-if="!qrCodeSvg" />
                 <!-- SVG produit par notre propre serveur (Fortify). -->
                 <div v-else class="size-full" v-html="qrCodeSvg" />
             </div>
-            <div class="bg-tint flex items-center gap-2 px-3 py-2">
+            <div class="flex items-center gap-2 bg-tint px-3 py-2">
                 <code class="min-w-0 flex-1 truncate text-sm" dir="ltr">{{ manualSetupKey }}</code>
-                <Button variant="ghost" size="icon-sm" :aria-label="$t('Copier la clé')" @click="copy(manualSetupKey ?? '')"><Check v-if="copied" class="text-pen-green" /><Copy v-else /></Button>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    :aria-label="$t('Copier la clé')"
+                    @click="copy(manualSetupKey ?? '')"
+                    ><Check v-if="copied" class="text-pen-green" /><Copy v-else
+                /></Button>
             </div>
             <Form
                 v-if="requiresConfirmation"
@@ -61,7 +74,9 @@ function done() {
                 <input type="hidden" name="code" :value="code" />
                 <div class="grid justify-items-center gap-2" dir="ltr">
                     <InputOTP id="otp" v-model="code" :maxlength="6" :disabled="processing">
-                        <InputOTPGroup><InputOTPSlot v-for="index in 6" :key="index" :index="index - 1" /></InputOTPGroup>
+                        <InputOTPGroup
+                            ><InputOTPSlot v-for="index in 6" :key="index" :index="index - 1"
+                        /></InputOTPGroup>
                     </InputOTP>
                     <InputError :message="formErrors?.code" />
                 </div>

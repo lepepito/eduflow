@@ -24,16 +24,19 @@ const themes = [
                 type="button"
                 role="radio"
                 :aria-checked="appearance === theme.value"
-                class="aria-checked:border-pen-blue border-rule-strong border-2 p-3 text-start"
+                class="border-2 border-rule-strong p-3 text-start aria-checked:border-pen-blue"
                 @click="updateAppearance(theme.value)"
             >
                 <span class="block font-bold">{{ $t(theme.label) }}</span>
-                <span class="text-ink-soft block text-sm">{{ $t(theme.hint) }}</span>
+                <span class="block text-sm text-ink-soft">{{ $t(theme.hint) }}</span>
             </button>
         </div>
     </section>
     <section>
-        <SectionTitle :title="$t('Taille du texte')" :description="$t('S\'applique partout, y compris pendant un examen.')" />
+        <SectionTitle
+            :title="$t('Taille du texte')"
+            :description="$t('S\'applique partout, y compris pendant un examen.')"
+        />
         <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="$t('Taille du texte')">
             <button
                 v-for="value in TEXT_SCALES"
@@ -42,7 +45,7 @@ const themes = [
                 role="radio"
                 :aria-checked="scale === value"
                 :aria-label="`${Math.round(value * 100)} %`"
-                class="aria-checked:border-pen-blue border-rule-strong flex size-14 items-center justify-center border-2 font-bold"
+                class="flex size-14 items-center justify-center border-2 border-rule-strong font-bold aria-checked:border-pen-blue"
                 @click="setScale(value)"
             >
                 <span :style="{ fontSize: `${value}rem` }">Aa</span>

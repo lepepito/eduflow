@@ -3,14 +3,17 @@ import { computed } from 'vue';
 import { formatScore } from '@/lib/format';
 
 /** Une note écrite à la main par le correcteur : rouge sous la moyenne, verte au-dessus. */
-const props = withDefaults(defineProps<{ value: number | null; pass?: number; size?: 'md' | 'lg' }>(), { pass: 10, size: 'md' });
+const props = withDefaults(defineProps<{ value: number | null; pass?: number; size?: 'md' | 'lg' }>(), {
+    pass: 10,
+    size: 'md',
+});
 const passed = computed(() => props.value !== null && props.value >= props.pass);
 </script>
 
 <template>
     <span
         dir="ltr"
-        class="hand inline-flex items-baseline whitespace-nowrap"
+        class="inline-flex items-baseline hand whitespace-nowrap"
         :class="[passed ? 'text-pen-green' : 'text-pen-red', size === 'lg' ? 'text-4xl' : 'text-lg']"
     >
         {{ formatScore(value) }}<span class="text-[0.6em] opacity-80">/20</span>

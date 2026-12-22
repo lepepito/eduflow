@@ -23,13 +23,16 @@ const links = [
         <header class="border-b">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4 py-2.5 sm:px-8">
                 <Link :href="home()" :aria-label="$t('Accueil')"><AppLogo /></Link>
-                <nav class="order-last flex w-full gap-6 sm:order-none sm:w-auto" :aria-label="$t('Navigation principale')">
+                <nav
+                    class="order-last flex w-full gap-6 sm:order-none sm:w-auto"
+                    :aria-label="$t('Navigation principale')"
+                >
                     <Link
                         v-for="link in links"
                         :key="link.title"
                         :href="link.href"
                         :aria-current="isCurrentOrParentUrl(link.href) ? 'page' : undefined"
-                        class="hover:text-pen-blue aria-[current=page]:marker -mx-1.5 px-1.5 py-1 aria-[current=page]:font-bold"
+                        class="-mx-1.5 px-1.5 py-1 hover:text-pen-blue aria-[current=page]:marker aria-[current=page]:font-bold"
                         >{{ $t(link.title) }}</Link
                     >
                 </nav>
@@ -37,17 +40,21 @@ const links = [
                     <LocaleMenu />
                     <ThemeToggle />
                     <Button as-child class="ms-2">
-                        <Link v-if="page.props.auth.user" :href="page.props.auth.user.home">{{ $t('Mon espace') }}</Link>
+                        <Link v-if="page.props.auth.user" :href="page.props.auth.user.home">{{
+                            $t('Mon espace')
+                        }}</Link>
                         <Link v-else :href="login()">{{ $t('Se connecter') }}</Link>
                     </Button>
                 </div>
             </div>
         </header>
         <main class="flex-1"><slot /></main>
-        <footer class="text-ink-soft border-t text-sm">
+        <footer class="border-t text-sm text-ink-soft">
             <div class="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-6 sm:px-8">
-                <p>{{ $t('Projet d\'études. Les établissements, les cours et les personnes sont fictifs.') }}</p>
-                <Link :href="lookup()" class="hover:text-pen-blue underline underline-offset-4">{{ $t('Vérifier un certificat') }}</Link>
+                <p>{{ $t("Projet d'études. Les établissements, les cours et les personnes sont fictifs.") }}</p>
+                <Link :href="lookup()" class="underline underline-offset-4 hover:text-pen-blue">{{
+                    $t('Vérifier un certificat')
+                }}</Link>
             </div>
         </footer>
         <Toaster position="bottom-right" />

@@ -9,10 +9,7 @@ type Params = Record<string, string | number>;
  * Les textes de l'interface sont écrits en français dans le code et servent de clé.
  * lang/ar.json et lang/en.json, partagés avec Laravel, donnent leur traduction.
  */
-const files = import.meta.glob<Record<string, string>>(
-    '../../../lang/{ar,en}.json',
-    { import: 'default' },
-);
+const files = import.meta.glob<Record<string, string>>('../../../lang/{ar,en}.json', { import: 'default' });
 
 const messages = shallowRef<Record<string, string>>({});
 

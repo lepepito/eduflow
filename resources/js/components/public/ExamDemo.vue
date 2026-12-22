@@ -11,7 +11,7 @@ import { t, tn } from '@/lib/i18n';
 const DURATION = 12 * 60;
 const choices = [
     { id: 'a', text: 'Elle est toujours générée automatiquement' },
-    { id: 'b', text: 'Elle référence la clé primaire d\'une autre table' },
+    { id: 'b', text: "Elle référence la clé primaire d'une autre table" },
     { id: 'c', text: 'Elle interdit les doublons dans sa table' },
 ];
 
@@ -56,28 +56,34 @@ const status = computed(() => {
     if (!isOnline.value) {
         return pending.value.size === 0
             ? t('Hors ligne depuis :time. Continuez, rien ne se perd.', { time: formatClock(cutFor.value) })
-            : tn(pending.value.size, 'Hors ligne : :count réponse gardée sur cet appareil.', 'Hors ligne : :count réponses gardées sur cet appareil.');
+            : tn(
+                  pending.value.size,
+                  'Hors ligne : :count réponse gardée sur cet appareil.',
+                  'Hors ligne : :count réponses gardées sur cet appareil.',
+              );
     }
 
     if (pending.value.size > 0) {
         return t('Envoi…');
     }
 
-    return savedAt.value ? t('Réponses enregistrées à :time', { time: formatTime(savedAt.value, true) }) : t('Chaque réponse est enregistrée aussitôt.');
+    return savedAt.value
+        ? t('Réponses enregistrées à :time', { time: formatTime(savedAt.value, true) })
+        : t('Chaque réponse est enregistrée aussitôt.');
 });
 </script>
 
 <template>
-    <div class="bg-paper border-rule-strong w-full border">
-        <div class="border-rule-strong flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b px-5 py-3">
+    <div class="w-full border border-rule-strong bg-paper">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-rule-strong px-5 py-3">
             <p class="font-bold">{{ $t('Examen : bases de données') }}</p>
             <p class="font-mono text-lg font-semibold tabular" dir="ltr">{{ formatClock(remaining) }}</p>
         </div>
 
         <div class="grid grid-cols-[3.25rem_minmax(0,1fr)] sm:grid-cols-[4.5rem_minmax(0,1fr)]">
-            <div class="border-margin border-e-2 py-5 text-center">
-                <span class="hand text-pen-blue text-lg">1</span>
-                <span class="text-ink-soft block text-xs">{{ $t('2 pts') }}</span>
+            <div class="border-e-2 border-margin py-5 text-center">
+                <span class="hand text-lg text-pen-blue">1</span>
+                <span class="block text-xs text-ink-soft">{{ $t('2 pts') }}</span>
             </div>
             <fieldset class="px-4 py-5 sm:px-6">
                 <legend class="float-start mb-3 w-full font-medium">{{ $t('Que fait une clé étrangère ?') }}</legend>
@@ -87,36 +93,52 @@ const status = computed(() => {
                     class="clear-both -mx-2 flex cursor-pointer items-start gap-3 rounded-sm px-2 py-1.5"
                     :class="choice === option.id ? 'marker' : 'hover:bg-tint'"
                 >
-                    <input v-model="choice" type="radio" name="demo" :value="option.id" class="accent-pen-blue mt-1.5" @change="changed('1')" />
+                    <input
+                        v-model="choice"
+                        type="radio"
+                        name="demo"
+                        :value="option.id"
+                        class="mt-1.5 accent-pen-blue"
+                        @change="changed('1')"
+                    />
                     {{ $t(option.text) }}
                 </label>
             </fieldset>
 
-            <div class="border-margin border-e-2 pb-5 text-center">
-                <span class="hand text-pen-blue text-lg">2</span>
-                <span class="text-ink-soft block text-xs">{{ $t('3 pts') }}</span>
+            <div class="border-e-2 border-margin pb-5 text-center">
+                <span class="hand text-lg text-pen-blue">2</span>
+                <span class="block text-xs text-ink-soft">{{ $t('3 pts') }}</span>
             </div>
             <div class="px-4 pb-5 sm:px-6">
-                <label for="demo-text" class="mb-2 block font-medium">{{ $t('Donnez un exemple de clé étrangère.') }}</label>
+                <label for="demo-text" class="mb-2 block font-medium">{{
+                    $t('Donnez un exemple de clé étrangère.')
+                }}</label>
                 <textarea
                     id="demo-text"
                     v-model="text"
                     rows="2"
-                    class="seyes-faint w-full resize-none bg-local px-1 leading-8 outline-none [--cell:2rem]"
+                    class="w-full resize-none seyes-faint bg-local px-1 leading-8 outline-none [--cell:2rem]"
                     :placeholder="$t('Écrivez ici')"
                     @input="changed('2')"
                 />
             </div>
         </div>
 
-        <div class="border-rule-strong flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3" :class="isOnline ? 'bg-tint' : 'bg-pen-red-soft'">
-            <p class="flex min-w-0 flex-1 basis-52 items-center gap-2 text-sm" :class="isOnline ? 'text-pen-green' : 'text-pen-red'" role="status">
+        <div
+            class="flex flex-wrap items-center justify-between gap-3 border-t border-rule-strong px-5 py-3"
+            :class="isOnline ? 'bg-tint' : 'bg-pen-red-soft'"
+        >
+            <p
+                class="flex min-w-0 flex-1 basis-52 items-center gap-2 text-sm"
+                :class="isOnline ? 'text-pen-green' : 'text-pen-red'"
+                role="status"
+            >
                 <CloudOff v-if="!isOnline" class="size-4 shrink-0" aria-hidden="true" />
                 {{ status }}
             </p>
             <button
                 type="button"
-                class="border-rule-strong bg-paper hover:border-ink inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium"
+                class="inline-flex items-center gap-2 rounded-md border border-rule-strong bg-paper px-3 py-1.5 text-sm font-medium hover:border-ink"
                 @click="toggleNetwork"
             >
                 <component :is="isOnline ? WifiOff : Wifi" class="size-4" aria-hidden="true" />

@@ -9,10 +9,7 @@ const TAGS: Record<string, string> = {
 
 const tag = () => TAGS[document.documentElement.lang] ?? 'fr-FR';
 
-export function formatDate(
-    iso: string | null | undefined,
-    style: 'short' | 'long' | 'full' = 'long',
-): string {
+export function formatDate(iso: string | null | undefined, style: 'short' | 'long' | 'full' = 'long'): string {
     if (!iso) {
         return '';
     }
@@ -65,7 +62,7 @@ export function formatRelative(iso: string | null | undefined): string {
         }
     }
 
-    return t('à l\'instant');
+    return t("à l'instant");
 }
 
 export function formatMoney(cents: number): string {
@@ -94,9 +91,7 @@ export function formatClock(totalSeconds: number): string {
     const m = Math.floor((seconds % 3600) / 60);
     const s = String(seconds % 60).padStart(2, '0');
 
-    return h > 0
-        ? `${h}:${String(m).padStart(2, '0')}:${s}`
-        : `${String(m).padStart(2, '0')}:${s}`;
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${String(m).padStart(2, '0')}:${s}`;
 }
 
 export function formatDuration(minutes: number): string {
@@ -114,9 +109,7 @@ export function formatDuration(minutes: number): string {
 export function formatBytes(bytes: number): string {
     const mb = bytes / 1024 / 1024;
 
-    return mb >= 1
-        ? t(':size Mo', { size: formatNumber(mb, 1) })
-        : t(':size Ko', { size: formatNumber(bytes / 1024) });
+    return mb >= 1 ? t(':size Mo', { size: formatNumber(mb, 1) }) : t(':size Ko', { size: formatNumber(bytes / 1024) });
 }
 
 /** Date du serveur vers un champ datetime-local, à l'heure du poste. */
@@ -127,7 +120,5 @@ export function toLocalInput(iso: string | null | undefined): string {
 
     const date = new Date(iso);
 
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }

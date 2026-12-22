@@ -8,10 +8,12 @@ const { getInitials } = useInitials();
 
 <template>
     <Avatar class="size-8 rounded-full">
-        <AvatarFallback class="bg-pen-blue text-primary-foreground rounded-full text-xs font-bold">{{ getInitials(name) }}</AvatarFallback>
+        <AvatarFallback class="rounded-full bg-pen-blue text-xs font-bold text-primary-foreground">{{
+            getInitials(name)
+        }}</AvatarFallback>
     </Avatar>
     <span class="grid min-w-0 flex-1 text-start text-sm leading-tight">
         <span class="truncate font-medium">{{ name }}</span>
-        <span v-if="detail" class="text-ink-soft truncate text-xs">{{ detail }}</span>
+        <span v-if="detail" class="truncate text-xs text-ink-soft">{{ detail }}</span>
     </span>
 </template>

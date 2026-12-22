@@ -35,7 +35,18 @@ const props = defineProps<{
         video_position_s: number;
     };
     media: LessonMedia | null;
-    quiz: (LearnerEvaluation & { pass_score: number; history: { id: number; number: number; score: number | null; status: string; submitted_at: string | null }[] }) | null;
+    quiz:
+        | (LearnerEvaluation & {
+              pass_score: number;
+              history: {
+                  id: number;
+                  number: number;
+                  score: number | null;
+                  status: string;
+                  submitted_at: string | null;
+              }[];
+          })
+        | null;
     previous: { key: string; title: string } | null;
     next: { key: string; title: string } | null;
 }>();
@@ -45,7 +56,12 @@ const params = { course: props.course.slug, key: props.lesson.key };
 const activityUrl = learn.lessons.activity.url(params);
 const isDone = ref(props.lesson.completed);
 
-const complete = () => router.post(learn.lessons.complete.url(params), {}, { preserveScroll: true, onSuccess: () => (isDone.value = true) });
+const complete = () =>
+    router.post(
+        learn.lessons.complete.url(params),
+        {},
+        { preserveScroll: true, onSuccess: () => (isDone.value = true) },
+    );
 const videoCompleted = () => {
     if (!isDone.value) {
         isDone.value = true;
@@ -72,7 +88,10 @@ onUnmounted(() => window.clearInterval(timer));
 
 <template>
     <Head :title="lesson.title" />
-    <Link :href="learn.courses.show(course.slug)" class="text-ink-soft hover:text-pen-blue mb-4 inline-flex items-center gap-1.5 text-sm">
+    <Link
+        :href="learn.courses.show(course.slug)"
+        class="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-pen-blue"
+    >
         <ArrowLeft class="size-4 rtl:rotate-180" aria-hidden="true" />{{ course.title }}
     </Link>
 
@@ -81,33 +100,79 @@ onUnmounted(() => window.clearInterval(timer));
             <p class="text-ink-soft">{{ lesson.module }}</p>
             <h1 class="mt-1 text-3xl leading-tight font-bold tracking-tight">{{ lesson.title }}</h1>
 
-            <div v-if="!lesson.unlocked && lesson.lock" class="border-rule-strong mt-8 border p-6">
-                <p class="flex items-center gap-2 text-lg font-bold"><Lock class="size-5" aria-hidden="true" />{{ $t('Leçon verrouillée. Pour l\'ouvrir :') }}</p>
+            <div v-if="!lesson.unlocked && lesson.lock" class="mt-8 border border-rule-strong p-6">
+                <p class="flex items-center gap-2 text-lg font-bold">
+                    <Lock class="size-5" aria-hidden="true" />{{ $t("Leçon verrouillée. Pour l'ouvrir :") }}
+                </p>
                 <RuleStatus :rule="lesson.lock" class="mt-3" />
             </div>
 
             <template v-else>
                 <div v-if="lesson.type === 'video' && media" class="mt-6">
-                    <VideoPlayer :key="media.id" :media="media" :start-at="lesson.video_position_s" :activity-url="activityUrl" @completed="videoCompleted" />
+                    <VideoPlayer
+                        :key="media.id"
+                        :media="media"
+                        :start-at="lesson.video_position_s"
+                        :activity-url="activityUrl"
+                        @completed="videoCompleted"
+                    />
                 </div>
-                <iframe v-else-if="lesson.type === 'document' && media" :src="media.url" :title="media.title" class="border-rule-strong mt-6 h-[75vh] w-full border" />
+                <iframe
+                    v-else-if="lesson.type === 'document' && media"
+                    :src="media.url"
+                    :title="media.title"
+                    class="mt-6 h-[75vh] w-full border border-rule-strong"
+                />
 
-                <section v-if="quiz" class="border-rule-strong mt-8 border p-6">
+                <section v-if="quiz" class="mt-8 border border-rule-strong p-6">
                     <p>
-                        {{ $join($tn(quiz.questions, ':count question', ':count questions'), quiz.duration_min && formatDuration(quiz.duration_min)) }}. {{ $t('Il faut :score/20 pour valider cette leçon.', { score: formatScore(quiz.pass_score) }) }}
+                        {{
+                            $join(
+                                $tn(quiz.questions, ':count question', ':count questions'),
+                                quiz.duration_min && formatDuration(quiz.duration_min),
+                            )
+                        }}.
+                        {{ $t('Il faut :score/20 pour valider cette leçon.', { score: formatScore(quiz.pass_score) }) }}
                     </p>
-                    <p v-if="bestScore !== null" class="mt-3 flex items-baseline gap-3">{{ $t('Votre meilleure note') }} <ScoreMark :value="bestScore" :pass="quiz.pass_score" size="lg" /></p>
+                    <p v-if="bestScore !== null" class="mt-3 flex items-baseline gap-3">
+                        {{ $t('Votre meilleure note') }}
+                        <ScoreMark :value="bestScore" :pass="quiz.pass_score" size="lg" />
+                    </p>
                     <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <Button v-if="['open', 'in_progress'].includes(quiz.state)" size="lg" @click="startQuiz">
-                            {{ quiz.state === 'in_progress' ? $t('Reprendre le quiz') : quiz.attempts > 0 ? $t('Refaire le quiz') : $t('Commencer le quiz') }}
+                            {{
+                                quiz.state === 'in_progress'
+                                    ? $t('Reprendre le quiz')
+                                    : quiz.attempts > 0
+                                      ? $t('Refaire le quiz')
+                                      : $t('Commencer le quiz')
+                            }}
                         </Button>
-                        <span v-if="quiz.max_attempts" class="text-ink-soft text-sm">{{ $t(':done essai(s) sur :max', { done: quiz.attempts, max: quiz.max_attempts }) }}</span>
+                        <span v-if="quiz.max_attempts" class="text-sm text-ink-soft">{{
+                            $t(':done essai(s) sur :max', { done: quiz.attempts, max: quiz.max_attempts })
+                        }}</span>
                     </div>
                     <ul v-if="quiz.history.length" class="mt-6 border-t">
-                        <li v-for="attempt in quiz.history" :key="attempt.id" class="flex items-center justify-between gap-4 border-b py-2 last:border-b-0">
-                            <span>{{ $t('Essai :n', { n: attempt.number }) }}<span v-if="attempt.submitted_at" class="text-ink-soft ms-3">{{ formatDateTime(attempt.submitted_at) }}</span></span>
-                            <Link v-if="attempt.status === 'graded'" :href="learn.attempts.show(attempt.id)" class="flex items-baseline gap-4">
-                                <ScoreMark :value="attempt.score" :pass="quiz.pass_score" /><span class="text-pen-blue text-sm underline underline-offset-4">{{ $t('Voir le corrigé') }}</span>
+                        <li
+                            v-for="attempt in quiz.history"
+                            :key="attempt.id"
+                            class="flex items-center justify-between gap-4 border-b py-2 last:border-b-0"
+                        >
+                            <span
+                                >{{ $t('Essai :n', { n: attempt.number })
+                                }}<span v-if="attempt.submitted_at" class="ms-3 text-ink-soft">{{
+                                    formatDateTime(attempt.submitted_at)
+                                }}</span></span
+                            >
+                            <Link
+                                v-if="attempt.status === 'graded'"
+                                :href="learn.attempts.show(attempt.id)"
+                                class="flex items-baseline gap-4"
+                            >
+                                <ScoreMark :value="attempt.score" :pass="quiz.pass_score" /><span
+                                    class="text-sm text-pen-blue underline underline-offset-4"
+                                    >{{ $t('Voir le corrigé') }}</span
+                                >
                             </Link>
                         </li>
                     </ul>
@@ -118,17 +183,27 @@ onUnmounted(() => window.clearInterval(timer));
 
             <footer class="mt-14 border-t pt-6">
                 <div v-if="lesson.unlocked && lesson.type !== 'quiz'" class="mb-8">
-                    <p v-if="isDone" class="text-pen-green flex items-center gap-2 font-bold" role="status"><Check class="size-5 stroke-3" aria-hidden="true" />{{ $t('Leçon terminée') }}</p>
-                    <Button v-else size="lg" variant="outline" @click="complete"><Check />{{ $t('Marquer comme terminée') }}</Button>
+                    <p v-if="isDone" class="flex items-center gap-2 font-bold text-pen-green" role="status">
+                        <Check class="size-5 stroke-3" aria-hidden="true" />{{ $t('Leçon terminée') }}
+                    </p>
+                    <Button v-else size="lg" variant="outline" @click="complete"
+                        ><Check />{{ $t('Marquer comme terminée') }}</Button
+                    >
                 </div>
                 <nav class="flex flex-wrap justify-between gap-4" :aria-label="$t('Leçons voisines')">
                     <Link v-if="previous" :href="url(previous.key)" class="group flex items-center gap-3">
-                        <ArrowLeft class="text-ink-soft size-5 rtl:rotate-180" aria-hidden="true" />
-                        <span><span class="text-ink-soft block text-sm">{{ $t('Leçon précédente') }}</span><span class="group-hover:text-pen-blue font-medium">{{ previous.title }}</span></span>
+                        <ArrowLeft class="size-5 text-ink-soft rtl:rotate-180" aria-hidden="true" />
+                        <span
+                            ><span class="block text-sm text-ink-soft">{{ $t('Leçon précédente') }}</span
+                            ><span class="font-medium group-hover:text-pen-blue">{{ previous.title }}</span></span
+                        >
                     </Link>
                     <Link v-if="next" :href="url(next.key)" class="group ms-auto flex items-center gap-3 text-end">
-                        <span><span class="text-ink-soft block text-sm">{{ $t('Leçon suivante') }}</span><span class="group-hover:text-pen-blue font-medium">{{ next.title }}</span></span>
-                        <ArrowRight class="text-ink-soft size-5 rtl:rotate-180" aria-hidden="true" />
+                        <span
+                            ><span class="block text-sm text-ink-soft">{{ $t('Leçon suivante') }}</span
+                            ><span class="font-medium group-hover:text-pen-blue">{{ next.title }}</span></span
+                        >
+                        <ArrowRight class="size-5 text-ink-soft rtl:rotate-180" aria-hidden="true" />
                     </Link>
                 </nav>
             </footer>
@@ -136,9 +211,11 @@ onUnmounted(() => window.clearInterval(timer));
 
         <aside class="lg:sticky lg:top-6 lg:max-h-[calc(100svh-3rem)] lg:self-start lg:overflow-y-auto lg:pe-2">
             <div class="mb-5 flex items-center gap-3">
-                <Progress :value="percent" /><span class="text-ink-soft tabular shrink-0 text-sm">{{ percent }} %</span>
+                <Progress :value="percent" /><span class="shrink-0 text-sm text-ink-soft tabular">{{ percent }} %</span>
             </div>
-            <nav :aria-label="$t('Sommaire du cours')"><CourseOutlineNav :slug="course.slug" :modules="modules" :current="lesson.key" compact /></nav>
+            <nav :aria-label="$t('Sommaire du cours')">
+                <CourseOutlineNav :slug="course.slug" :modules="modules" :current="lesson.key" compact />
+            </nav>
         </aside>
     </div>
 </template>

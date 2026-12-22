@@ -26,30 +26,27 @@ export async function http<T = unknown>(
     body?: unknown,
     options: { keepalive?: boolean; timeout?: number } = {},
 ): Promise<T> {
-    const isRaw = body instanceof Blob || body instanceof FormData;
-
-    const response = await fetch(url, {
+    const headers: Record<string, string> = {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-XSRF-TOKEN': xsrfToken(),
+    };
+    const request: RequestInit = {
         method,
+        headers,
         credentials: 'same-origin',
         keepalive: options.keepalive,
-        signal: options.timeout
-            ? AbortSignal.timeout(options.timeout)
-            : undefined,
-        headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': xsrfToken(),
-            ...(body !== undefined && !isRaw
-                ? { 'Content-Type': 'application/json' }
-                : {}),
-        },
-        body:
-            body === undefined
-                ? undefined
-                : isRaw
-                  ? (body as BodyInit)
-                  : JSON.stringify(body),
-    });
+        signal: options.timeout ? AbortSignal.timeout(options.timeout) : undefined,
+    };
+
+    if (body instanceof Blob || body instanceof FormData) {
+        request.body = body;
+    } else if (body !== undefined) {
+        request.body = JSON.stringify(body);
+        headers['Content-Type'] = 'application/json';
+    }
+
+    const response = await fetch(url, request);
 
     const text = await response.text();
     const data = text ? safeParse(text) : null;

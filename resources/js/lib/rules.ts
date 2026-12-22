@@ -25,7 +25,12 @@ export type RuleLeafNode =
 export type RuleItemNode = RuleGroupNode | RuleLeafNode;
 
 let nextId = 1;
-export const newGroup = (operator: 'all' | 'any' = 'all', items: RuleItemNode[] = []): RuleGroupNode => ({ id: nextId++, kind: 'group', operator, items });
+export const newGroup = (operator: 'all' | 'any' = 'all', items: RuleItemNode[] = []): RuleGroupNode => ({
+    id: nextId++,
+    kind: 'group',
+    operator,
+    items,
+});
 export const newLeaf = (kind: 'lesson_completed' | 'score_at_least' | 'date_reached'): RuleLeafNode =>
     kind === 'lesson_completed'
         ? { id: nextId++, kind, lesson: '' }
@@ -69,7 +74,13 @@ export function serializeRule(node: RuleItemNode): Rule | null {
         case 'group': {
             const rules = node.items.map(serializeRule).filter((rule) => rule !== null);
 
-            return rules.length === 0 ? null : rules.length === 1 ? rules[0] : node.operator === 'all' ? { all: rules } : { any: rules };
+            return rules.length === 0
+                ? null
+                : rules.length === 1
+                  ? rules[0]
+                  : node.operator === 'all'
+                    ? { all: rules }
+                    : { any: rules };
         }
         case 'lesson_completed':
             return node.lesson ? { lesson_completed: node.lesson } : null;
@@ -96,7 +107,9 @@ export function describeRule(rule: Rule, references: RuleReferences, isNested = 
     }
 
     if ('lesson_completed' in rule) {
-        return t('« :lesson » terminée', { lesson: references.lessons.find((l) => l.key === rule.lesson_completed)?.title ?? t('leçon supprimée') });
+        return t('« :lesson » terminée', {
+            lesson: references.lessons.find((l) => l.key === rule.lesson_completed)?.title ?? t('leçon supprimée'),
+        });
     }
 
     if ('score_at_least' in rule) {

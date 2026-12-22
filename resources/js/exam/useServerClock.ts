@@ -22,7 +22,11 @@ export function useServerClock(serverNow: string, initialDeadline: string | null
         current.value = now();
     }
 
-    const remaining = computed(() => (deadline.value === null ? null : Math.max(0, Math.ceil((new Date(deadline.value).getTime() - current.value) / 1000))));
+    const remaining = computed(() =>
+        deadline.value === null
+            ? null
+            : Math.max(0, Math.ceil((new Date(deadline.value).getTime() - current.value) / 1000)),
+    );
 
     let timer = 0;
     onMounted(() => (timer = window.setInterval(() => (current.value = now()), 250)));

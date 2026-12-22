@@ -38,7 +38,8 @@ export function useSecureMode(isEnabled: boolean, report: (type: IncidentType) =
     };
     const onVisibility = () => document.hidden && signal('tab_hidden');
     // Changer d'onglet fait aussi perdre le focus : on ne signale alors qu'une seule fois.
-    const onBlur = () => window.setTimeout(() => !document.hidden && !document.hasFocus() && signal('window_blur'), 200);
+    const onBlur = () =>
+        window.setTimeout(() => !document.hidden && !document.hasFocus() && signal('window_blur'), 200);
     const block = (type: IncidentType) => (event: Event) => {
         event.preventDefault();
         signal(type);
@@ -61,7 +62,9 @@ export function useSecureMode(isEnabled: boolean, report: (type: IncidentType) =
         [document, 'keydown', onKeydown as EventListener],
     ];
 
-    onMounted(() => isEnabled && listeners.forEach(([target, name, listener]) => target.addEventListener(name, listener)));
+    onMounted(
+        () => isEnabled && listeners.forEach(([target, name, listener]) => target.addEventListener(name, listener)),
+    );
     onUnmounted(() => {
         listeners.forEach(([target, name, listener]) => target.removeEventListener(name, listener));
 

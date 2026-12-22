@@ -25,13 +25,7 @@ export type EnrollmentCard = {
 
 /** Arbre d'une règle de déblocage, avec ce qui est déjà rempli. */
 export type RuleNode = {
-    type:
-        | 'all'
-        | 'any'
-        | 'not'
-        | 'lesson_completed'
-        | 'score_at_least'
-        | 'date_reached';
+    type: 'all' | 'any' | 'not' | 'lesson_completed' | 'score_at_least' | 'date_reached';
     satisfied: boolean;
     label?: string;
     min?: number;
@@ -60,14 +54,7 @@ export type OutlineModule = {
     lessons: OutlineLesson[];
 };
 
-export type EvaluationState =
-    | 'in_progress'
-    | 'locked'
-    | 'upcoming'
-    | 'open'
-    | 'awaiting'
-    | 'graded'
-    | 'missed';
+export type EvaluationState = 'in_progress' | 'locked' | 'upcoming' | 'open' | 'awaiting' | 'graded' | 'missed';
 
 export type EvaluationSummary = {
     id: number;
@@ -90,15 +77,7 @@ export type LearnerEvaluation = EvaluationSummary & {
     score: number | null;
 };
 
-export type QuestionKind =
-    | 'single'
-    | 'multiple'
-    | 'true_false'
-    | 'cloze'
-    | 'matching'
-    | 'open'
-    | 'code'
-    | 'file';
+export type QuestionKind = 'single' | 'multiple' | 'true_false' | 'cloze' | 'matching' | 'open' | 'code' | 'file';
 
 export type Choice = { id: string; text: string };
 

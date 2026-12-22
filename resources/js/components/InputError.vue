@@ -3,5 +3,5 @@ defineProps<{ message?: string }>();
 </script>
 
 <template>
-    <p v-if="message" role="alert" class="text-pen-red text-sm">{{ message }}</p>
+    <p v-if="message" role="alert" class="text-sm text-pen-red">{{ message }}</p>
 </template>

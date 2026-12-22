@@ -10,13 +10,24 @@ const renderMath = (latex: string) => katex.renderToString(latex, { throwOnError
 </script>
 
 <template>
-    <div class="leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]" dir="auto">
+    <div class="leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line" dir="auto">
         <template v-for="(part, index) in parts" :key="index">
-            <pre v-if="part.type === 'block'" class="border-rule-strong bg-tint my-2 overflow-x-auto border-s-3 px-4 py-3 text-start font-mono text-[0.9375rem] leading-normal whitespace-pre" dir="ltr">{{ part.value }}</pre>
-            <code v-else-if="part.type === 'code'" class="bg-tint rounded-sm px-1 py-0.5 font-mono text-[0.92em]" dir="ltr">{{ part.value }}</code>
+            <pre
+                v-if="part.type === 'block'"
+                class="my-2 overflow-x-auto border-s-3 border-rule-strong bg-tint px-4 py-3 text-start font-mono text-[0.9375rem] leading-normal whitespace-pre"
+                dir="ltr"
+                >{{ part.value }}</pre>
+            <code
+                v-else-if="part.type === 'code'"
+                class="rounded-sm bg-tint px-1 py-0.5 font-mono text-[0.92em]"
+                dir="ltr"
+                >{{ part.value }}</code
+            >
             <!-- eslint-disable-next-line vue/no-v-html : HTML produit par KaTeX, qui échappe la formule -->
             <span v-else-if="part.type === 'math'" dir="ltr" v-html="renderMath(part.value)" />
-            <slot v-else-if="part.type === 'blank'" name="blank" :id="part.value"><span class="border-ink inline-block w-24 border-b" /></slot>
+            <slot v-else-if="part.type === 'blank'" name="blank" :id="part.value"
+                ><span class="inline-block w-24 border-b border-ink"
+            /></slot>
             <template v-else>{{ part.value }}</template>
         </template>
     </div>

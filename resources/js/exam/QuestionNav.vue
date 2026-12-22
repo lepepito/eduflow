@@ -13,7 +13,12 @@ const emit = defineEmits<{ go: [question: Question] }>();
             <button
                 type="button"
                 class="relative flex size-9 items-center justify-center border-2 text-sm font-bold"
-                :class="[answered.has(question.id) ? 'border-pen-blue bg-pen-blue text-primary-foreground' : 'border-rule-strong bg-paper', { 'outline-ink outline-2 outline-offset-2': current === question.id }]"
+                :class="[
+                    answered.has(question.id)
+                        ? 'border-pen-blue bg-pen-blue text-primary-foreground'
+                        : 'border-rule-strong bg-paper',
+                    { 'outline-2 outline-offset-2 outline-ink': current === question.id },
+                ]"
                 :aria-label="
                     $t('Question :n, :state', {
                         n: question.position,
@@ -24,7 +29,11 @@ const emit = defineEmits<{ go: [question: Question] }>();
                 @click="emit('go', question)"
             >
                 {{ question.position }}
-                <Flag v-if="flagged.has(question.id)" class="fill-marker text-ink absolute -end-1.5 -top-1.5 size-4" aria-hidden="true" />
+                <Flag
+                    v-if="flagged.has(question.id)"
+                    class="absolute -end-1.5 -top-1.5 size-4 fill-marker text-ink"
+                    aria-hidden="true"
+                />
             </button>
         </li>
     </ol>

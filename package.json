@@ -1,6 +1,6 @@
 {
-    "name": "eduflow",
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "eduflow",
     "private": true,
     "type": "module",
     "scripts": {

@@ -99,11 +99,8 @@
 }
 
 @theme inline {
-    --font-sans:
-        'Atkinson Hyperlegible Next Variable', 'IBM Plex Sans Arabic',
-        ui-sans-serif, system-ui, sans-serif;
-    --font-mono:
-        'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+    --font-sans: 'Atkinson Hyperlegible Next Variable', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
     --font-hand: 'Playwrite FR Moderne', 'IBM Plex Sans Arabic', cursive;
 
     --radius-xl: calc(var(--radius) + 4px);

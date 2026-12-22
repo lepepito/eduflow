@@ -16,8 +16,12 @@ watch(current, (value) => (rule.value = value));
 <template>
     <div>
         <RuleGroup :group="root" :references="references" />
-        <p class="bg-tint mt-4 px-3 py-2 text-sm" aria-live="polite">
-            {{ current ? $t('S\'ouvre avec : :rule', { rule: describeRule(current, references) }) : $t('Sans condition : ouverte à tous les inscrits.') }}
+        <p class="mt-4 bg-tint px-3 py-2 text-sm" aria-live="polite">
+            {{
+                current
+                    ? $t("S'ouvre avec : :rule", { rule: describeRule(current, references) })
+                    : $t('Sans condition : ouverte à tous les inscrits.')
+            }}
         </p>
     </div>
 </template>

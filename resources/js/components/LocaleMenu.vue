@@ -21,7 +21,11 @@ const languages = [
 
 const change = (code: unknown) =>
     // La page entière est rechargée dans la nouvelle langue, sens de lecture compris.
-    router.put(update.url(), { locale: String(code) }, { preserveState: false, onSuccess: () => window.location.reload() });
+    router.put(
+        update.url(),
+        { locale: String(code) },
+        { preserveState: false, onSuccess: () => window.location.reload() },
+    );
 </script>
 
 <template>
@@ -33,7 +37,12 @@ const change = (code: unknown) =>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup :model-value="locale" @update:model-value="change">
-                <DropdownMenuRadioItem v-for="language in languages" :key="language.code" :value="language.code" :lang="language.code">
+                <DropdownMenuRadioItem
+                    v-for="language in languages"
+                    :key="language.code"
+                    :value="language.code"
+                    :lang="language.code"
+                >
                     {{ language.name }}
                 </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>

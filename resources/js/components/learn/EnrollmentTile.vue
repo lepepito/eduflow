@@ -19,15 +19,25 @@ defineProps<{ enrollment: EnrollmentCard }>();
             :class="{ 'opacity-45': enrollment.status === 'waitlisted' }"
         />
         <h3 class="mt-3 leading-snug font-bold">
-            <Link :href="enrollment.status === 'waitlisted' ? show(enrollment.course.slug) : learn.courses.show(enrollment.course.slug)" class="group-hover:text-pen-blue after:absolute after:inset-0">{{
-                enrollment.course.title
-            }}</Link>
+            <Link
+                :href="
+                    enrollment.status === 'waitlisted'
+                        ? show(enrollment.course.slug)
+                        : learn.courses.show(enrollment.course.slug)
+                "
+                class="group-hover:text-pen-blue after:absolute after:inset-0"
+                >{{ enrollment.course.title }}</Link
+            >
         </h3>
-        <p v-if="enrollment.status === 'waitlisted'" class="text-pen-amber text-sm">{{ $t('Liste d\'attente, place :n', { n: enrollment.waitlist_position ?? '' }) }}</p>
-        <p v-else-if="enrollment.status === 'completed'" class="text-pen-green text-sm font-medium">{{ $t('Terminé') }}</p>
+        <p v-if="enrollment.status === 'waitlisted'" class="text-sm text-pen-amber">
+            {{ $t("Liste d'attente, place :n", { n: enrollment.waitlist_position ?? '' }) }}
+        </p>
+        <p v-else-if="enrollment.status === 'completed'" class="text-sm font-medium text-pen-green">
+            {{ $t('Terminé') }}
+        </p>
         <div v-else class="mt-1.5 flex items-center gap-2">
             <Progress :value="enrollment.percent" :label="$t('Progression')" />
-            <span class="text-ink-soft tabular shrink-0 text-sm">{{ enrollment.percent }} %</span>
+            <span class="shrink-0 text-sm text-ink-soft tabular">{{ enrollment.percent }} %</span>
         </div>
     </article>
 </template>

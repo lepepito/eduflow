@@ -10,7 +10,9 @@ const { resolvedAppearance, updateAppearance } = useAppearance();
     <Button
         variant="ghost"
         size="icon"
-        :aria-label="resolvedAppearance === 'dark' ? $t('Passer au cahier (clair)') : $t('Passer au tableau noir (sombre)')"
+        :aria-label="
+            resolvedAppearance === 'dark' ? $t('Passer au cahier (clair)') : $t('Passer au tableau noir (sombre)')
+        "
         @click="updateAppearance(resolvedAppearance === 'dark' ? 'light' : 'dark')"
     >
         <Sun v-if="resolvedAppearance === 'dark'" class="size-5" />

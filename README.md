@@ -66,13 +66,13 @@ En français, anglais et arabe (de droite à gauche), en clair et en sombre, au 
 
 ## Les critères de recette
 
-| Critère                                                  | Preuve                                                           |
-| -------------------------------------------------------- | ---------------------------------------------------------------- |
-| 8 000 candidats pendant 60 minutes, sans perte           | [Rapport de performance](docs/performance.md)                    |
-| Coupure de 90 secondes, reprise exacte, sans temps gagné | `tests/Browser/exam.spec.ts`                                     |
-| A et (B ou C), dans tous les cas                         | `tests/Feature/Learning/`, `tests/Browser/journeys.spec.ts`      |
-| Certificat vérifiable, copie modifiée détectée           | `tests/Feature/Certification/`, `tests/Browser/journeys.spec.ts` |
-| Rectification de note entièrement tracée                 | `tests/Feature/Grades/`, `tests/Browser/journeys.spec.ts`        |
+| Critère                                                  | Preuve                                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 8 000 candidats pendant 60 minutes, sans perte           | Partiel : 8 000 pendant 11 minutes, et aucune perte à 1 500. Voir le [rapport de performance](docs/performance.md) |
+| Coupure de 90 secondes, reprise exacte, sans temps gagné | `tests/Browser/exam.spec.ts`                                                                                       |
+| A et (B ou C), dans tous les cas                         | `tests/Feature/Learning/`, `tests/Browser/journeys.spec.ts`                                                        |
+| Certificat vérifiable, copie modifiée détectée           | `tests/Feature/Certification/`, `tests/Browser/journeys.spec.ts`                                                   |
+| Rectification de note entièrement tracée                 | `tests/Feature/Grades/`, `tests/Browser/journeys.spec.ts`                                                          |
 
 ## Vérifier le code
 
@@ -96,4 +96,5 @@ php artisan load:exam --candidates=100 --minutes=2   # simulateur de charge d'ex
 - Le **paiement est simulé** : aucune banque n'est contactée.
 - Une **classe en direct** relie les navigateurs entre eux : elle convient à une dizaine de caméras. Au-delà, il faudrait un serveur vidéo.
 - Le mode examen **signale** les sorties d'écran ; aucun navigateur ne permet de les empêcher.
+- L'essai à **8 000 candidats** n'a pas duré l'heure complète.
 - Les quatre options du cahier des charges (recommandations personnalisées, sondages, SSO, SCORM) ne sont pas faites.

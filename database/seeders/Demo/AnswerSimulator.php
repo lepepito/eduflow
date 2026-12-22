@@ -7,6 +7,7 @@ use App\Domain\Assessment\Enums\QuestionType;
 use App\Domain\Assessment\Models\Answer;
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Models\Question;
+use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
@@ -23,16 +24,16 @@ final class AnswerSimulator
         $this->essays = require __DIR__.'/essays.php';
     }
 
-    /** Niveau entre 0 et 1, stable pour un même apprenant. */
-    public function ability(int $userId): float
+    /** Niveau entre 0 et 1, stable pour un même apprenant d'une remise à zéro à l'autre. */
+    public function ability(User $user): float
     {
-        return 0.25 + (crc32("niveau-{$userId}") % 700) / 1000;
+        return 0.25 + (crc32("niveau-{$user->email}") % 700) / 1000;
     }
 
     /** @param float $share part de la copie remplie */
     public function answer(Attempt $attempt, ?float $ability = null, float $share = 1.0): void
     {
-        $ability ??= $this->ability($attempt->user_id);
+        $ability ??= $this->ability($attempt->user);
         $items = $attempt->questions()->with('question')->get();
 
         app(SaveAnswers::class)($attempt, $items->take((int) ceil($items->count() * $share))->map(fn ($item) => [

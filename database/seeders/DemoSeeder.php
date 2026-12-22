@@ -375,7 +375,7 @@ class DemoSeeder extends Seeder
         foreach ($this->learners as $i => $learner) {
             // Une personne sur sept a cessé de venir.
             $isDropout = $i % 7 === 5;
-            $pace = $isDropout ? 0.2 : 0.45 + $this->simulator->ability($learner->id) * 0.5;
+            $pace = $isDropout ? 0.2 : 0.45 + $this->simulator->ability($learner) * 0.5;
 
             foreach ($courses as $courseKey => $keys) {
                 if (! $learner->isEnrolledIn($this->courses[$courseKey])) {
@@ -419,7 +419,7 @@ class DemoSeeder extends Seeder
         app(ValidateGrades::class)($this->courses['bdd'], $exam->id, $this->manager);
         app(PublishGrades::class)($this->courses['bdd'], $exam->id, $this->manager);
 
-        $grade = Grade::where('evaluation_id', $exam->id)->where('user_id', $this->learners[4]->id)->sole();
+        $grade = Grade::where('evaluation_id', $exam->id)->where('user_id', $this->learners[2]->id)->sole();
         app(RectifyGrade::class)($grade, min(20, $grade->value + 1.5), 'Une réponse juste à la question 4 n\'avait pas été comptée.', $this->manager);
 
         $appeal = Grade::where('evaluation_id', $exam->id)->where('user_id', $this->learners[6]->id)->sole();
@@ -447,7 +447,7 @@ class DemoSeeder extends Seeder
         $this->courses['algo']->groups()->create(['name' => 'Rattrapage', 'trainer_id' => $omar->id]);
 
         // Leïla a corrigé douze copies. Omar en a relu quatre et contredit la première : Karim devra arbitrer.
-        $toGrade = AttemptQuestion::whereIn('attempt_id', $attempts->take(12)->pluck('id'))->whereNull('score')->with('question', 'attempt')->get();
+        $toGrade = AttemptQuestion::whereIn('attempt_id', $attempts->take(12)->pluck('id'))->whereNull('score')->with('question', 'attempt.user')->get();
         $toGrade->each(fn (AttemptQuestion $item) => $this->correct($item, $this->colleague));
         $toGrade->take(4)->each(fn (AttemptQuestion $item, int $i) => $this->correct($item, $omar, $i === 0 ? -0.6 : -0.05));
         AnalyzeEvaluation::dispatchSync($exam);
@@ -642,7 +642,7 @@ class DemoSeeder extends Seeder
     /** Note chaque critère selon le niveau du candidat ; `$bias` rend un correcteur plus sévère ou plus généreux. */
     private function correct(AttemptQuestion $item, User $grader, float $bias = 0): void
     {
-        $ability = $this->simulator->ability($item->attempt->user_id);
+        $ability = $this->simulator->ability($item->attempt->user);
         $level = min(1, max(0, $ability + 0.05 + $bias));
         $scores = array_map(fn (array $criterion) => round($criterion['points'] * $level * 2) / 2, $item->question->rubric);
 
@@ -651,7 +651,7 @@ class DemoSeeder extends Seeder
 
     private function gradeOpenQuestions(Evaluation $exam, User $grader): void
     {
-        AttemptQuestion::whereIn('attempt_id', $exam->attempts()->pluck('id'))->whereNull('score')->with('question', 'attempt')->get()
+        AttemptQuestion::whereIn('attempt_id', $exam->attempts()->pluck('id'))->whereNull('score')->with('question', 'attempt.user')->get()
             ->each(fn (AttemptQuestion $item) => $this->correct($item, $grader));
     }
 }

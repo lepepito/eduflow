@@ -145,7 +145,7 @@ class DemoLive extends Command
         if ($item !== null) {
             $save($attempt, [[
                 'question_id' => $item->question_id,
-                'value' => $simulator->value($item->question, $simulator->ability($attempt->user_id)),
+                'value' => $simulator->value($item->question, $simulator->ability($attempt->user)),
                 'seq' => 1,
             ]]);
         }

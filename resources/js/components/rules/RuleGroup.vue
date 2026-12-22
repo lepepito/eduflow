@@ -53,57 +53,60 @@ const changeKind = (item: RuleLeafNode, kind: string) =>
                     :depth="depth + 1"
                     @remove="remove(item)"
                 />
-                <div v-else class="flex flex-wrap items-center gap-2">
-                    <p v-if="item.kind === 'raw'" class="flex-1 text-ink-soft">
-                        {{ $t('Condition avancée, gardée telle quelle') }}
-                    </p>
-                    <template v-else>
-                        <NativeSelect
-                            :model-value="item.kind"
-                            class="w-48"
-                            :aria-label="$t('Type de condition')"
-                            @update:model-value="changeKind(item, String($event))"
-                        >
-                            <option v-for="kind in kinds" :key="kind.value" :value="kind.value">
-                                {{ $t(kind.label) }}
-                            </option>
-                        </NativeSelect>
-                        <NativeSelect
-                            v-if="item.kind === 'lesson_completed'"
-                            v-model="item.lesson"
-                            class="min-w-52 flex-1"
-                            :aria-label="$t('Leçon')"
-                        >
-                            <option value="" disabled>{{ $t('Choisir une leçon') }}</option>
-                            <option v-for="lesson in references.lessons" :key="lesson.key" :value="lesson.key">
-                                {{ lesson.title }}
-                            </option>
-                        </NativeSelect>
-                        <template v-else-if="item.kind === 'score_at_least'">
+                <div v-else class="flex items-start gap-2">
+                    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                        <p v-if="item.kind === 'raw'" class="flex-1 text-ink-soft">
+                            {{ $t('Condition avancée, gardée telle quelle') }}
+                        </p>
+                        <template v-else>
                             <NativeSelect
-                                v-model="item.evaluation"
-                                class="min-w-44 flex-1"
-                                :aria-label="$t('Évaluation')"
+                                :model-value="item.kind"
+                                class="w-48"
+                                :aria-label="$t('Type de condition')"
+                                @update:model-value="changeKind(item, String($event))"
                             >
-                                <option value="" disabled>{{ $t('Choisir une évaluation') }}</option>
-                                <option
-                                    v-for="evaluation in references.evaluations"
-                                    :key="evaluation.id"
-                                    :value="evaluation.id"
-                                >
-                                    {{ evaluation.title }}
+                                <option v-for="kind in kinds" :key="kind.value" :value="kind.value">
+                                    {{ $t(kind.label) }}
                                 </option>
                             </NativeSelect>
-                            <label class="flex items-center gap-2 text-sm"
-                                >{{ $t('au moins') }}<ScoreInput v-model="item.min"
-                            /></label>
+                            <NativeSelect
+                                v-if="item.kind === 'lesson_completed'"
+                                v-model="item.lesson"
+                                class="min-w-52 flex-1"
+                                :aria-label="$t('Leçon')"
+                            >
+                                <option value="" disabled>{{ $t('Choisir une leçon') }}</option>
+                                <option v-for="lesson in references.lessons" :key="lesson.key" :value="lesson.key">
+                                    {{ lesson.title }}
+                                </option>
+                            </NativeSelect>
+                            <template v-else-if="item.kind === 'score_at_least'">
+                                <NativeSelect
+                                    v-model="item.evaluation"
+                                    class="min-w-44 flex-1"
+                                    :aria-label="$t('Évaluation')"
+                                >
+                                    <option value="" disabled>{{ $t('Choisir une évaluation') }}</option>
+                                    <option
+                                        v-for="evaluation in references.evaluations"
+                                        :key="evaluation.id"
+                                        :value="evaluation.id"
+                                    >
+                                        {{ evaluation.title }}
+                                    </option>
+                                </NativeSelect>
+                                <label class="flex items-center gap-2 text-sm"
+                                    >{{ $t('au moins') }}<ScoreInput v-model="item.min"
+                                /></label>
+                            </template>
+                            <Input v-else v-model="item.date" type="date" class="w-44" :aria-label="$t('Date')" />
                         </template>
-                        <Input v-else v-model="item.date" type="date" class="w-44" :aria-label="$t('Date')" />
-                    </template>
+                    </div>
                     <Button
                         variant="ghost"
                         size="icon-sm"
                         type="button"
+                        class="mt-0.5"
                         :aria-label="$t('Supprimer cette condition')"
                         @click="remove(item)"
                         ><X

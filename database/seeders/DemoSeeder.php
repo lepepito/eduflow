@@ -794,7 +794,9 @@ class DemoSeeder extends Seeder
         $level = min(1, max(0, $ability + 0.05 + $bias));
         $scores = array_map(fn (array $criterion) => round($criterion['points'] * $level * 2) / 2, $item->question->rubric);
 
-        app(SubmitCorrection::class)($item, $grader, array_sum($scores), $scores, $this->simulator->essay($item->question, $ability)[1] ?? null);
+        $comment = $bias < -0.3 ? 'Les coûts sont affirmés, pas démontrés : je ne compte que la conclusion.' : $this->simulator->essay($item->question, $ability)[1] ?? null;
+
+        app(SubmitCorrection::class)($item, $grader, array_sum($scores), $scores, $comment);
     }
 
     private function gradeOpenQuestions(Evaluation $exam, User $grader): void

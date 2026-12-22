@@ -17,6 +17,7 @@ use App\Domain\Identity\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
@@ -71,6 +72,12 @@ function examRoom(Evaluation $evaluation, ?User $proctor = null): ExamRoom
     ]);
 }
 
+/** Adresse signée d'une copie, telle que la page d'examen la reçoit. */
+function examLink(string $name, Attempt $attempt): string
+{
+    return URL::signedRoute("exam.{$name}", $attempt, absolute: false);
+}
+
 /** Lot de réponses tel que l'envoie le navigateur. */
 function batch(Attempt $attempt, int $count, int $seq = 1, string $choice = 'a'): array
 {
@@ -88,7 +95,7 @@ function submittedOpenCopy(Course $course, array $attributes = []): Attempt
 {
     $attempt = startedAttempt(evaluation($course, closed: 0, open: 1, attributes: $attributes));
     $question = $attempt->questions()->first();
-    app(SaveAnswers::class)($attempt, [['question_id' => $question->question_id, 'value' => ['text' => 'Ma réponse'], 'seq' => 1]]);
+    app(SaveAnswers::class)($attempt->id, [['question_id' => $question->question_id, 'value' => ['text' => 'Ma réponse'], 'seq' => 1]]);
     app(SubmitAttempt::class)($attempt);
 
     return $attempt->fresh();

@@ -33,6 +33,9 @@ class DemoLive extends Command
     /** Nombre de candidats fictifs visé, toutes salles confondues. */
     private const ROOM_SIZE = 16;
 
+    /** Assez long pour que la case passe « hors ligne » chez le surveillant. */
+    private const CUT_SECONDS = 50;
+
     /** @var array<int, int> candidat hors ligne => instant du retour */
     private array $offline = [];
 
@@ -61,19 +64,19 @@ class DemoLive extends Command
 
                 if (isset($this->offline[$attempt->id])) {
                     unset($this->offline[$attempt->id]);
-                    $report($attempt, IncidentType::Offline, ['duration_s' => 25]);
+                    $report($attempt, IncidentType::Offline, ['duration_s' => self::CUT_SECONDS]);
                     $this->line("{$attempt->user->name} est de nouveau en ligne");
                 }
 
                 // Le signe de vie part toutes les dix secondes, décalé d'un candidat à l'autre.
                 if (($tick + $attempt->id) % 10 === 0) {
-                    $save($attempt, []);
+                    $save($attempt->id, []);
                 }
 
                 match (true) {
                     mt_rand(1, 14) === 1 => $this->answerNext($attempt, $simulator, $save),
                     mt_rand(1, 160) === 1 => $report($attempt, self::EVENTS[array_rand(self::EVENTS)]),
-                    mt_rand(1, 400) === 1 => $this->offline[$attempt->id] = time() + 25,
+                    mt_rand(1, 400) === 1 => $this->offline[$attempt->id] = time() + self::CUT_SECONDS,
                     default => null,
                 };
 
@@ -147,7 +150,7 @@ class DemoLive extends Command
             ->first();
 
         if ($item !== null) {
-            $save($attempt, [[
+            $save($attempt->id, [[
                 'question_id' => $item->question_id,
                 'value' => $simulator->value($item->question, $simulator->ability($attempt->user)),
                 'seq' => 1,

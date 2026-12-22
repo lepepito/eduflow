@@ -35,7 +35,7 @@
         },
         {
             "name": "Épreuves",
-            "description": "Le serveur tient le temps : `deadline_at` fait foi, jamais l'horloge du client. Envoyez les réponses à chaque changement et au moins toutes les dix secondes ; après une coupure, renvoyez-les toutes, l'ordre est rétabli grâce à `seq`."
+            "description": "Le serveur tient le temps : `deadline_at` fait foi, jamais l'horloge du client. Envoyez les réponses à chaque changement, et donnez signe de vie au rythme de `heartbeat_s` ; après une coupure, renvoyez-les toutes, l'ordre est rétabli grâce à `seq`."
         },
         {
             "name": "Notes et certificats",
@@ -818,7 +818,7 @@
                                     },
                                     "last_message_id": {
                                         "type": "integer",
-                                        "description": "Dernière annonce reçue."
+                                        "description": "Dernière annonce reçue : les suivantes arrivent dans `messages`. Sans ce champ, `messages` reste vide."
                                     }
                                 },
                                 "required": ["answers"]
@@ -2041,9 +2041,13 @@
                     "deadline_at": {
                         "type": ["string", "null"],
                         "format": "date-time"
+                    },
+                    "heartbeat_s": {
+                        "type": "integer",
+                        "description": "Sans réponse à envoyer, donnez signe de vie à ce rythme, en secondes : un lot vide suffit."
                     }
                 },
-                "required": ["status", "server_now", "deadline_at"]
+                "required": ["status", "server_now", "deadline_at", "heartbeat_s"]
             },
             "Answer": {
                 "type": "object",

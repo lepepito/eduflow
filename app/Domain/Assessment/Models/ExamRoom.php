@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $proctor_id
  * @property string $name
  * @property int $capacity
+ * @property int $seated
  */
 #[Unguarded]
 class ExamRoom extends Model

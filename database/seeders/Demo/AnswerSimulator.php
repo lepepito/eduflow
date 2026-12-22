@@ -36,7 +36,7 @@ final class AnswerSimulator
         $ability ??= $this->ability($attempt->user);
         $items = $attempt->questions()->with('question')->get();
 
-        app(SaveAnswers::class)($attempt, $items->take((int) ceil($items->count() * $share))->map(fn ($item) => [
+        app(SaveAnswers::class)($attempt->id, $items->take((int) ceil($items->count() * $share))->map(fn ($item) => [
             'question_id' => $item->question_id,
             'value' => $this->value($item->question, $ability),
             'seq' => 1,

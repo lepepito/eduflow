@@ -109,6 +109,12 @@ class Attempt extends Model
             ->where('deadline_at', '<', now()->subSeconds(self::OFFLINE_GRACE_SECONDS));
     }
 
+    /** Deux signes de vie manqués, plus la latence : le surveillant voit le candidat hors ligne. */
+    public static function offlineAfterSeconds(): int
+    {
+        return 2 * config()->integer('eduflow.exam_heartbeat_s') + 5;
+    }
+
     public function isOpen(): bool
     {
         return $this->status === AttemptStatus::InProgress;

@@ -2,14 +2,12 @@ import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue
 import type { LocalAnswer } from '@/exam/answerStore';
 import { answerStore } from '@/exam/answerStore';
 import { http, HttpError } from '@/lib/http';
-import exam from '@/routes/exam';
 import type { AnswerValue } from '@/types';
 
 export type RoomMessage = { id: number; body: string; created_at: string };
-export type ServerClock = { status: string; server_now: string; deadline_at: string | null };
+export type ServerClock = { status: string; server_now: string; deadline_at: string | null; heartbeat_s?: number };
 type SaveResponse = ServerClock & { saved: { question_id: number; seq: number }[]; messages: RoomMessage[] };
 
-const HEARTBEAT = 10_000;
 const DEBOUNCE = 700;
 
 /**
@@ -21,8 +19,11 @@ const DEBOUNCE = 700;
  */
 export function useAnswerQueue(options: {
     attemptId: number;
+    /** Adresse signée de la copie : une session expirée n'empêche pas d'enregistrer. */
+    url: string;
     answers: { question_id: number; value: AnswerValue; seq: number }[];
-    lastMessageId: () => number;
+    /** Dernière annonce connue, ou rien tant que le WebSocket les apporte. */
+    lastMessageId: () => number | undefined;
     now: () => number;
     onResponse: (response: ServerClock & { messages: RoomMessage[] }, sentAt: number) => void;
     onReconnected: (offlineSince: number) => void;
@@ -31,7 +32,6 @@ export function useAnswerQueue(options: {
     const values = reactive(new Map<number, AnswerValue>(options.answers.map((a) => [a.question_id, a.value])));
     const pending = shallowRef(new Map<number, LocalAnswer>());
     const isOnline = ref(true);
-    const isSessionExpired = ref(false);
     const savedAt = ref<number | null>(null);
     let seq = Math.max(0, ...options.answers.map((a) => a.seq));
 
@@ -40,6 +40,8 @@ export function useAnswerQueue(options: {
     let offlineSince = 0;
     let failures = 0;
     let timer = 0;
+    // Le serveur règle le rythme des signes de vie, selon la taille de l'épreuve.
+    let heartbeat = 10_000;
 
     const setPending = (change: (map: Map<number, LocalAnswer>) => void) => {
         const copy = new Map(pending.value);
@@ -77,7 +79,7 @@ export function useAnswerQueue(options: {
         try {
             const response = await http<SaveResponse>(
                 'PUT',
-                exam.save.url(options.attemptId),
+                options.url,
                 { answers: batch, offline: wasOffline, last_message_id: options.lastMessageId() },
                 { keepalive, timeout: 8000 },
             );
@@ -91,8 +93,8 @@ export function useAnswerQueue(options: {
             }
 
             failures = 0;
+            heartbeat = 1000 * (response.heartbeat_s ?? 10);
             isOnline.value = true;
-            isSessionExpired.value = false;
 
             if (batch.length > 0) {
                 savedAt.value = options.now();
@@ -104,13 +106,20 @@ export function useAnswerQueue(options: {
                 options.onReconnected(offlineSince);
             }
 
-            schedule(pending.value.size > 0 ? DEBOUNCE : HEARTBEAT);
+            schedule(pending.value.size > 0 ? DEBOUNCE : heartbeat);
         } catch (error) {
-            await handleFailure(error);
+            handleFailure(error);
         }
     }
 
-    async function handleFailure(error: unknown) {
+    function goOffline() {
+        if (isOnline.value) {
+            isOnline.value = false;
+            offlineSince = options.now();
+        }
+    }
+
+    function handleFailure(error: unknown) {
         if (error instanceof HttpError && (error.reason !== null || error.status === 404)) {
             // Le serveur a répondu non : la copie est déjà remise ou l'échéance dépassée.
             stop();
@@ -119,21 +128,12 @@ export function useAnswerQueue(options: {
             return;
         }
 
-        if (error instanceof HttpError && error.status === 419) {
-            // Jeton de session périmé : une simple lecture le renouvelle.
-            await http('GET', exam.state.url(options.attemptId)).catch(() => {});
-        }
+        goOffline();
 
-        if (error instanceof HttpError && error.status === 401) {
-            isSessionExpired.value = true;
-        } else if (isOnline.value) {
-            isOnline.value = false;
-            offlineSince = options.now();
-        }
-
-        // 1 s, 2 s, 4 s puis toutes les 5 s : au retour du réseau, tout repart en quelques secondes.
+        // 1 s, 2 s, 4 s puis toutes les 5 s, avec une part de hasard : après une panne, une promotion entière
+        // ne revient pas à la même milliseconde.
         failures++;
-        schedule(Math.min(5000, 500 * 2 ** failures));
+        schedule(Math.min(5000, 500 * 2 ** failures) * (0.6 + 0.4 * Math.random()));
     }
 
     function schedule(delay: number | undefined) {
@@ -151,12 +151,6 @@ export function useAnswerQueue(options: {
     }
 
     const retryNow = () => void flush();
-    const goOffline = () => {
-        if (isOnline.value) {
-            isOnline.value = false;
-            offlineSince = options.now();
-        }
-    };
     const leave = () => pending.value.size > 0 && void flush(true);
     const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
         if (!isStopped && pending.value.size > 0) {
@@ -202,7 +196,6 @@ export function useAnswerQueue(options: {
         flush,
         stop,
         isOnline,
-        isSessionExpired,
         savedAt,
         pendingCount: computed(() => pending.value.size),
         clearLocal: () => answerStore.clear(options.attemptId),

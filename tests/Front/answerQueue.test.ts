@@ -11,7 +11,6 @@ const { http, stored } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/http', async (original) => ({ ...(await original<object>()), http }));
-vi.mock('@/routes/exam', () => ({ default: { save: { url: () => '/save' }, state: { url: () => '/state' } } }));
 vi.mock('@/exam/answerStore', () => ({
     answerStore: {
         all: () => Promise.resolve([...stored.values()]),
@@ -45,7 +44,14 @@ const text = (value: string) => ({ text: value });
 const handlers = { onResponse: vi.fn(), onReconnected: vi.fn(), onClosed: vi.fn() };
 const start = (answers: { question_id: number; value: { text: string }; seq: number }[] = []) =>
     mounted(() =>
-        useAnswerQueue({ attemptId: 1, answers, lastMessageId: () => 0, now: () => Date.now(), ...handlers }),
+        useAnswerQueue({
+            attemptId: 1,
+            url: '/save',
+            answers,
+            lastMessageId: () => 0,
+            now: () => Date.now(),
+            ...handlers,
+        }),
     );
 
 describe('file de réponses de l’examen (C4)', () => {
@@ -138,6 +144,15 @@ describe('file de réponses de l’examen (C4)', () => {
         await vi.advanceTimersByTimeAsync(30_500);
 
         expect(batches().length).toBe(4);
+        app.unmount();
+    });
+
+    it('suit le rythme demandé par le serveur', async () => {
+        http.mockImplementation((_, __, body) => Promise.resolve({ ...accept(body), heartbeat_s: 30 }));
+        const { app } = start();
+        await vi.advanceTimersByTimeAsync(61_000);
+
+        expect(batches().length).toBe(3);
         app.unmount();
     });
 

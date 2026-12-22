@@ -56,8 +56,8 @@ class DomainServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by('api:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('messages', fn (Request $request) => Limit::perMinute(30)->by('messages:'.$request->user()?->id));
-        // Un enregistrement toutes les 10 s, plus un à chaque changement de réponse.
-        RateLimiter::for('exam', fn (Request $request) => Limit::perMinute(240)->by('exam:'.$request->user()?->id));
+        // Par copie : un signe de vie toutes les 10 s, plus un enregistrement à chaque changement de réponse.
+        RateLimiter::for('exam', fn (Request $request) => Limit::perMinute(240)->by('exam:'.$request->route('attempt')));
         // Contre l'énumération des certificats (§8).
         RateLimiter::for('verify', fn (Request $request) => Limit::perMinute(30)->by('verify:'.$request->ip()));
         RateLimiter::for('codes', fn (Request $request) => Limit::perMinute(10)->by('codes:'.$request->user()?->id));

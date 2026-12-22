@@ -15,7 +15,7 @@ beforeEach(function () {
 it('mène une note du brouillon à la publication, puis au recours accepté', function () {
     $evaluation = evaluation($this->course);
     $attempt = startedAttempt($evaluation);
-    app(SaveAnswers::class)($attempt, batch($attempt, 3));
+    app(SaveAnswers::class)($attempt->id, batch($attempt, 3));
     app(SubmitAttempt::class)($attempt);
     $learner = $attempt->user;
 

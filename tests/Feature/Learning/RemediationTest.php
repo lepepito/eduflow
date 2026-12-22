@@ -39,7 +39,7 @@ beforeEach(function () {
 
             return ['question_id' => $item->question_id, 'value' => ['choice' => $rank[$theme] <= $right[$theme] ? $good : ($good === 'a' ? 'b' : 'a')], 'seq' => 1];
         })->all();
-        app(SaveAnswers::class)($attempt, $answers);
+        app(SaveAnswers::class)($attempt->id, $answers);
 
         return app(SubmitAttempt::class)($attempt);
     };

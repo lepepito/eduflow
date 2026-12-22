@@ -56,13 +56,9 @@ class AttemptController extends ApiController
     public function save(SaveAnswersRequest $request, Attempt $attempt, SaveAnswers $save): JsonResponse
     {
         $this->authorizeCandidate($request, $attempt);
-        $saved = $save($attempt, $request->answers(), $request->boolean('offline'));
+        $saved = $save($attempt->id, $request->answers(), $request->boolean('offline'));
 
-        return response()->json(['data' => [
-            'saved' => $saved,
-            ...AttemptPresenter::clock($attempt->refresh()),
-            'messages' => AttemptPresenter::messagesAfter($attempt, $request->integer('last_message_id')),
-        ]]);
+        return response()->json(['data' => AttemptPresenter::saved($saved, $request->lastMessageId())]);
     }
 
     public function incident(Request $request, Attempt $attempt, ReportIncident $report): JsonResponse

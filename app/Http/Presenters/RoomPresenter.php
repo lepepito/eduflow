@@ -22,6 +22,8 @@ final class RoomPresenter
 
         return [
             'server_now' => now()->format('Y-m-d\TH:i:s.vP'),
+            'heartbeat_s' => config()->integer('eduflow.exam_heartbeat_s'),
+            'offline_after_s' => Attempt::offlineAfterSeconds(),
             'attempts' => $attempts->map(fn (Attempt $attempt) => [
                 ...$attempt->only('id', 'seat', 'status', 'started_at', 'deadline_at', 'submitted_at', 'submitted_by', 'last_seen_at', 'answered'),
                 'total' => $attempt->questions_count,

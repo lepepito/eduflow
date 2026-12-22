@@ -7,10 +7,12 @@ use App\Domain\Assessment\Actions\StartAttempt;
 use App\Domain\Assessment\Actions\SubmitAttempt;
 use App\Domain\Assessment\Enums\AttemptStatus;
 use App\Domain\Assessment\Enums\IncidentType;
+use App\Domain\Assessment\Events\ProctorFeed;
 use App\Domain\Assessment\Exceptions\AttemptRefused;
 use App\Domain\Assessment\Services\QuestionDrawer;
 use App\Domain\Catalog\Models\Course;
 use App\Domain\Identity\Models\Accommodation;
+use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
     $this->freezeSecond();
@@ -78,6 +80,19 @@ describe('tirage', function () {
 });
 
 describe('minuterie', function () {
+    it('installe chacun dans la salle la moins remplie', function () {
+        $evaluation = evaluation($this->course);
+        [$first, $second] = [examRoom($evaluation), examRoom($evaluation)];
+
+        expect(collect(range(1, 5))->map(fn () => startedAttempt($evaluation)->only('room_id', 'seat'))->all())->toBe([
+            ['room_id' => $first->id, 'seat' => 1],
+            ['room_id' => $second->id, 'seat' => 1],
+            ['room_id' => $first->id, 'seat' => 2],
+            ['room_id' => $second->id, 'seat' => 2],
+            ['room_id' => $first->id, 'seat' => 3],
+        ]);
+    });
+
     it('donne plus de temps à un candidat aménagé', function () {
         $learner = enrolled($this->course);
         Accommodation::create(['user_id' => $learner->id, 'extra_time_percent' => 50]);
@@ -120,15 +135,15 @@ describe('sauvegarde', function () {
         $attempt = startedAttempt(evaluation($this->course));
         $save = app(SaveAnswers::class);
 
-        $save($attempt, batch($attempt, 1, seq: 5, choice: 'b'));
-        $save($attempt, batch($attempt, 1, seq: 5, choice: 'b'));
-        $save($attempt, batch($attempt, 1, seq: 3, choice: 'c'));
+        $save($attempt->id, batch($attempt, 1, seq: 5, choice: 'b'));
+        $save($attempt->id, batch($attempt, 1, seq: 5, choice: 'b'));
+        $save($attempt->id, batch($attempt, 1, seq: 3, choice: 'c'));
 
         expect($attempt->answers()->count())->toBe(1)
             ->and($attempt->answers()->first()->value)->toBe(['choice' => 'b'])
             ->and($attempt->answers()->first()->seq)->toBe(5);
 
-        $save($attempt, batch($attempt, 1, seq: 6, choice: 'd'));
+        $save($attempt->id, batch($attempt, 1, seq: 6, choice: 'd'));
         expect($attempt->answers()->first()->value)->toBe(['choice' => 'd']);
     });
 
@@ -136,30 +151,57 @@ describe('sauvegarde', function () {
         $attempt = startedAttempt(evaluation($this->course));
         $other = startedAttempt(evaluation($this->course));
 
-        $saved = app(SaveAnswers::class)($attempt, batch($other, 2));
+        $saved = app(SaveAnswers::class)($attempt->id, batch($other, 2));
 
-        expect($saved)->toBe([])->and($attempt->answers()->count())->toBe(0);
+        expect($saved->confirmed)->toBe([])->and($attempt->answers()->count())->toBe(0);
+    });
+
+    it('refuse une réponse arrivée juste après la remise, même si la copie semblait ouverte', function () {
+        $attempt = startedAttempt(evaluation($this->course));
+        $seenOpen = $attempt->fresh();
+        app(SubmitAttempt::class)($attempt);
+
+        expect(fn () => app(SaveAnswers::class)($seenOpen->id, batch($attempt, 1)))->toThrow(AttemptRefused::class)
+            ->and($attempt->answers()->count())->toBe(0);
+    });
+
+    it('annonce au surveillant une réponse ou un retour, pas un simple signe de vie', function () {
+        $evaluation = evaluation($this->course);
+        examRoom($evaluation);
+        $attempt = startedAttempt($evaluation);
+        Event::fake([ProctorFeed::class]);
+        $save = app(SaveAnswers::class);
+
+        $save($attempt->id, []);
+        Event::assertNotDispatched(ProctorFeed::class);
+
+        $save($attempt->id, batch($attempt, 2));
+        Event::assertDispatched(ProctorFeed::class, fn (ProctorFeed $event) => $event->payload['answered'] === 2);
+
+        $this->travel(2)->minutes();
+        $save($attempt->id, []);
+        Event::assertDispatchedTimes(ProctorFeed::class, 2);
     });
 
     it('refuse une réponse après l\'échéance', function () {
         $attempt = startedAttempt(evaluation($this->course));
         $this->travel(60 * 60 + 6)->seconds();
 
-        expect(fn () => app(SaveAnswers::class)($attempt, batch($attempt, 1)))->toThrow(AttemptRefused::class);
+        expect(fn () => app(SaveAnswers::class)($attempt->id, batch($attempt, 1)))->toThrow(AttemptRefused::class);
     });
 
     // Recette n°2 : coupure de 90 secondes, reprise exacte, sans temps en plus.
     it('reprend exactement après une coupure de 90 secondes', function () {
         $attempt = startedAttempt(evaluation($this->course));
         $save = app(SaveAnswers::class);
-        $save($attempt, batch($attempt, 3));
+        $save($attempt->id, batch($attempt, 3));
         $before = $attempt->remainingSeconds();
         $order = $attempt->questions()->pluck('question_id')->all();
 
         // Pendant la coupure, deux réponses de plus attendent dans la file locale.
         $queued = array_slice(batch($attempt, 5, seq: 2), 3);
         $this->travel(90)->seconds();
-        $save($attempt, $queued, offline: true);
+        $save($attempt->id, $queued, offline: true);
 
         $resumed = app(StartAttempt::class)($attempt->evaluation, $attempt->user);
         expect($resumed->answers()->count())->toBe(5)
@@ -175,20 +217,20 @@ describe('sauvegarde', function () {
 
         $this->travel(2)->minutes();
         $tooLate = array_slice(batch($attempt, 2, seq: 9), 1);
-        app(SaveAnswers::class)($attempt, [...$inTime, ...$tooLate], offline: true);
+        app(SaveAnswers::class)($attempt->id, [...$inTime, ...$tooLate], offline: true);
 
         expect($attempt->answers()->count())->toBe(1)
             ->and($attempt->incidents()->first()->type)->toBe(IncidentType::LateSync);
 
         $this->travel(2)->minutes();
-        expect(fn () => app(SaveAnswers::class)($attempt, $inTime, offline: true))->toThrow(AttemptRefused::class);
+        expect(fn () => app(SaveAnswers::class)($attempt->id, $inTime, offline: true))->toThrow(AttemptRefused::class);
     });
 });
 
 it('note une copie de questions fermées sur 20', function () {
     $attempt = startedAttempt(evaluation($this->course, closed: 4));
     $ids = $attempt->questions()->pluck('question_id')->all();
-    app(SaveAnswers::class)($attempt, [
+    app(SaveAnswers::class)($attempt->id, [
         ['question_id' => $ids[0], 'value' => ['choice' => 'a'], 'seq' => 1],
         ['question_id' => $ids[1], 'value' => ['choice' => 'a'], 'seq' => 1],
         ['question_id' => $ids[2], 'value' => ['choice' => 'a'], 'seq' => 1],

@@ -22,11 +22,10 @@ import { useAnswerQueue } from '@/exam/useAnswerQueue';
 import { useIncidentReporter } from '@/exam/useIncidentReporter';
 import { useSecureMode } from '@/exam/useSecureMode';
 import { useServerClock } from '@/exam/useServerClock';
-import { echo } from '@/lib/echo';
+import { echo, isLive } from '@/lib/echo';
 import { formatClock, formatDuration, formatTime } from '@/lib/format';
 import { http } from '@/lib/http';
 import { t } from '@/lib/i18n';
-import exam from '@/routes/exam';
 import learn from '@/routes/learn';
 import type { AnswerValue, Question } from '@/types';
 
@@ -58,16 +57,25 @@ const props = defineProps<{
         answers: { question_id: number; value: AnswerValue; seq: number }[];
         messages: RoomMessage[];
     };
+    /** Adresses signées, propres à cette copie. */
+    links: { save: string; incident: string; file: string; submit: string };
 }>();
 
 const user = computed(() => usePage().props.auth.user!);
 const { deadline, remaining, now, sync } = useServerClock(props.state.server_now, props.state.deadline_at);
-const { report, drain } = useIncidentReporter(props.attempt.id, now);
+const { report, drain } = useIncidentReporter(props.links.incident, now);
 const { isFullscreen, lastIncident, enterFullscreen } = useSecureMode(props.evaluation.secure_mode, report);
 
 // Annonces du surveillant : reçues par WebSocket ou par l'appel régulier, affichées une seule fois.
 const messages = ref<RoomMessage[]>(props.state.messages);
-const lastMessageId = () => Math.max(0, ...messages.value.map((message) => message.id));
+// Le WebSocket ouvert apporte les annonces. On ne les redemande au serveur que s'il est coupé, ou vient de revenir.
+let wasLive = false;
+const lastMessageId = () => {
+    const isCovered = isLive.value && wasLive;
+    wasLive = isLive.value;
+
+    return isCovered ? undefined : Math.max(0, ...messages.value.map((message) => message.id));
+};
 const receive = (incoming: RoomMessage[]) => {
     const fresh = incoming.filter((message) => !messages.value.some((known) => known.id === message.id));
     messages.value = [...messages.value, ...fresh];
@@ -99,6 +107,7 @@ function applyClock(clock: ServerClock, sentAt?: number) {
 
 const queue = useAnswerQueue({
     attemptId: props.attempt.id,
+    url: props.links.save,
     answers: props.state.answers,
     lastMessageId,
     now,
@@ -152,11 +161,7 @@ const go = (question: Question) =>
 const upload = async (file: File) => {
     const body = new FormData();
     body.append('file', file);
-    const { media_id, name } = await http<{ media_id: number; name: string }>(
-        'POST',
-        exam.file.url(props.attempt.id),
-        body,
-    );
+    const { media_id, name } = await http<{ media_id: number; name: string }>('POST', props.links.file, body);
 
     return { media_id, name };
 };
@@ -190,7 +195,7 @@ async function submit() {
 
         if (queue.pendingCount.value === 0 && queue.isOnline.value) {
             try {
-                await http('POST', exam.submit.url(props.attempt.id), undefined, { timeout: 10000 });
+                await http('POST', props.links.submit, undefined, { timeout: 10000 });
                 leaveExam();
 
                 return;
@@ -409,19 +414,6 @@ onUnmounted(() => {
 
         <!-- Annonces et avertissements, au-dessus de la copie -->
         <div class="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-2xl gap-2 p-4" aria-live="assertive">
-            <div
-                v-if="queue.isSessionExpired.value"
-                class="flex items-start gap-3 border-2 border-pen-red bg-paper p-4"
-            >
-                <TriangleAlert class="mt-0.5 size-5 shrink-0 text-pen-red" aria-hidden="true" />
-                <p>
-                    {{
-                        $t(
-                            'Votre session a expiré. Vos réponses sont gardées sur cet appareil : reconnectez-vous dans un nouvel onglet, puis revenez ici.',
-                        )
-                    }}
-                </p>
-            </div>
             <div v-if="warning" class="flex items-start gap-3 border-2 border-pen-red bg-paper p-4">
                 <TriangleAlert class="mt-0.5 size-5 shrink-0 text-pen-red" aria-hidden="true" />
                 <p class="flex-1">{{ $t(warning) }}</p>

@@ -29,6 +29,11 @@ class SaveAnswersRequest extends FormRequest
         ];
     }
 
+    public function lastMessageId(): ?int
+    {
+        return $this->filled('last_message_id') ? $this->integer('last_message_id') : null;
+    }
+
     /** @return list<array{question_id: int, value: mixed, seq: int, client_at: string|null}> */
     public function answers(): array
     {

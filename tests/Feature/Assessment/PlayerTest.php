@@ -38,16 +38,29 @@ it('donne au navigateur la raison d\'un refus', function () {
     $attempt = startedAttempt(evaluation($this->course));
     app(SubmitAttempt::class)($attempt);
 
-    $this->actingAs($attempt->user)->putJson(route('exam.save', $attempt), ['answers' => batch($attempt, 1)])
+    $this->actingAs($attempt->user)->putJson(examLink('save', $attempt), ['answers' => batch($attempt, 1)])
         ->assertConflict()
         ->assertJsonPath('reason', 'closed');
+});
+
+it('signe une adresse par copie, valable sans session et pour cette copie seulement', function () {
+    $evaluation = evaluation($this->course);
+    [$mine, $other] = [startedAttempt($evaluation), startedAttempt($evaluation)];
+
+    $links = $this->actingAs($mine->user)->get(route('exam.show', $mine))->assertOk()->inertiaProps('links');
+    auth()->logout();
+
+    $this->putJson($links['save'], ['answers' => batch($mine, 2)])->assertOk()->assertJsonCount(2, 'saved');
+    $this->putJson(str_replace("/{$mine->id}/", "/{$other->id}/", $links['save']), ['answers' => []])->assertForbidden();
+    $this->postJson($links['submit'])->assertOk();
+    expect($mine->fresh()->isOpen())->toBeFalse();
 });
 
 it('refuse une réponse démesurée', function () {
     $attempt = startedAttempt(evaluation($this->course));
     $answer = ['question_id' => $attempt->questions->first()->question_id, 'value' => ['text' => str_repeat('a', 200_000)], 'seq' => 1];
 
-    $this->actingAs($attempt->user)->putJson(route('exam.save', $attempt), ['answers' => [$answer]])->assertUnprocessable();
+    $this->actingAs($attempt->user)->putJson(examLink('save', $attempt), ['answers' => [$answer]])->assertUnprocessable();
 });
 
 it('ne montre au correcteur que les fichiers déposés par le candidat', function () {
@@ -60,8 +73,8 @@ it('ne montre au correcteur que les fichiers déposés par le candidat', functio
     foreach (['le sien' => null, 'celui d\'un autre' => $someoneElse->id] as $case => $mediaId) {
         $attempt = startedAttempt($evaluation);
         $this->actingAs($attempt->user);
-        $mediaId ??= $this->postJson(route('exam.file', $attempt), ['file' => UploadedFile::fake()->create('schema.pdf', 20, 'application/pdf')])->assertOk()->json('media_id');
-        $this->putJson(route('exam.save', $attempt), ['answers' => [['question_id' => $attempt->questions->first()->question_id, 'value' => ['media_id' => $mediaId], 'seq' => 1]]])->assertOk();
+        $mediaId ??= $this->postJson(examLink('file', $attempt), ['file' => UploadedFile::fake()->create('schema.pdf', 20, 'application/pdf')])->assertOk()->json('media_id');
+        $this->putJson(examLink('save', $attempt), ['answers' => [['question_id' => $attempt->questions->first()->question_id, 'value' => ['media_id' => $mediaId], 'seq' => 1]]])->assertOk();
         app(SubmitAttempt::class)($attempt);
 
         $this->actingAs($this->course->owner)->get(route('teach.grading.copy', [$evaluation, $attempt->anonymous_code]))
@@ -76,7 +89,7 @@ it('suit la salle et agit en direct', function () {
     $deadline = $attempt->deadline_at;
 
     // Le candidat quitte l'onglet.
-    $this->actingAs($attempt->user)->postJson(route('exam.incident', $attempt), ['type' => 'tab_hidden'])->assertOk();
+    $this->actingAs($attempt->user)->postJson(examLink('incident', $attempt), ['type' => 'tab_hidden'])->assertOk();
 
     $this->actingAs($room->proctor);
     $this->getJson(route('proctor.rooms.state', $room))
@@ -87,7 +100,7 @@ it('suit la salle et agit en direct', function () {
     $this->postJson(route('proctor.rooms.message', $room), ['body' => 'Question 4 : lire « au moins un ».'])->assertOk();
 
     // Même sans WebSocket, le candidat reçoit le temps et l'annonce avec son prochain enregistrement.
-    $this->actingAs($attempt->user)->putJson(route('exam.save', $attempt), ['answers' => []])
+    $this->actingAs($attempt->user)->putJson(examLink('save', $attempt), ['answers' => [], 'last_message_id' => 0])
         ->assertJsonPath('messages.0.body', 'Question 4 : lire « au moins un ».');
     expect($attempt->fresh()->deadline_at->equalTo($deadline->addMinutes(5)))->toBeTrue();
 });

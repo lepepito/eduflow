@@ -71,6 +71,8 @@ return new class extends Migration
             $table->foreignId('proctor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('name');
             $table->unsignedSmallInteger('capacity')->default(30);
+            // Dernière place attribuée.
+            $table->unsignedSmallInteger('seated')->default(0);
             $table->timestamps();
         });
 

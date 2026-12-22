@@ -8,7 +8,10 @@ use App\Domain\Assessment\Exceptions\AttemptRefused;
 use App\Domain\Assessment\Models\AnswerEvent;
 use App\Domain\Assessment\Models\Attempt;
 use App\Domain\Assessment\Services\AnswerStore;
+use App\Domain\Assessment\Services\SavedAnswers;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Enregistre un lot de réponses. Un lot vide est un simple battement de cœur.
@@ -26,37 +29,59 @@ final class SaveAnswers
     /**
      * @param  list<array{question_id: int, value: mixed, seq: int, client_at?: string|null}>  $answers
      * @param  bool  $offline  Le lot vient de la file locale, envoyée après une coupure.
-     * @return list<array{question_id: int, seq: int}> Réponses confirmées.
      */
-    public function __invoke(Attempt $attempt, array $answers, bool $offline = false): array
+    public function __invoke(int $attemptId, array $answers, bool $offline = false): SavedAnswers
     {
-        if (! $attempt->isOpen()) {
-            throw AttemptRefused::closed();
-        }
-
         $now = CarbonImmutable::now();
-        $isLate = $attempt->deadline_at !== null
-            && $now->greaterThan($attempt->deadline_at->addSeconds(Attempt::GRACE_SECONDS));
 
-        if ($isLate) {
-            $answers = $this->answersWrittenInTime($attempt, $answers, $offline, $now);
-        }
+        [$attempt, $answers, $isLate, $wasAway] = DB::transaction(function () use ($attemptId, $answers, $offline, $now): array {
+            // Verrou : une remise simultanée passe avant ou après cette écriture, jamais au milieu.
+            // La copie est lue ici et nulle part ailleurs, avec le temps que le surveillant a pu ajouter.
+            $attempt = Attempt::withoutGlobalScopes()->lockForUpdate()->findOrFail($attemptId);
 
-        $answers = $this->onlyDrawnQuestions($attempt, $answers);
+            if (! $attempt->isOpen()) {
+                throw AttemptRefused::closed();
+            }
 
-        $this->store->save($attempt, $answers, $now);
-        $this->journal($attempt, $answers, $offline ? 'offline_sync' : 'online', $now);
+            $isLate = $attempt->deadline_at !== null
+                && $now->greaterThan($attempt->deadline_at->addSeconds(Attempt::GRACE_SECONDS));
 
-        // Mise à jour directe : pas de modèle à hydrater ni d'événement à déclencher sur ce chemin très fréquenté.
-        Attempt::withoutGlobalScopes()->whereKey($attempt->id)->update(['last_seen_at' => $now]);
+            if ($isLate) {
+                $answers = $this->answersWrittenInTime($attempt, $answers, $offline, $now);
+            }
+
+            $answers = $this->onlyDrawnQuestions($attempt, $answers);
+            $wasAway = $attempt->last_seen_at === null
+                || $attempt->last_seen_at->lt($now->subSeconds(Attempt::offlineAfterSeconds()));
+
+            $this->store->save($attempt, $answers, $now);
+            $this->journal($attempt, $answers, $offline ? 'offline_sync' : 'online', $now);
+
+            // Mise à jour directe : pas d'événement de modèle à déclencher sur ce chemin très fréquenté.
+            Attempt::withoutGlobalScopes()->whereKey($attemptId)->update(['last_seen_at' => $now]);
+
+            return [$attempt, $answers, $isLate, $wasAway];
+        }, attempts: 3);
 
         if ($isLate && $answers !== []) {
             ($this->reportIncident)($attempt, IncidentType::LateSync, ['answers' => count($answers)]);
         }
 
-        ProctorFeed::progress($attempt, $now);
+        $this->tellProctor($attempt, hasNews: $answers !== [], isBack: $wasAway, at: $now);
 
-        return array_map(fn (array $a) => ['question_id' => $a['question_id'], 'seq' => $a['seq']], $answers);
+        return new SavedAnswers($attempt, array_map(fn (array $a) => ['question_id' => $a['question_id'], 'seq' => $a['seq']], $answers));
+    }
+
+    /**
+     * À 8 000 candidats, tout diffuser ferait mille messages par seconde. Un signe de vie ne l'est donc pas, et
+     * les réponses d'un même candidat le sont au plus toutes les cinq secondes. La page du surveillant relit de
+     * toute façon la salle au rythme des signes de vie.
+     */
+    private function tellProctor(Attempt $attempt, bool $hasNews, bool $isBack, CarbonImmutable $at): void
+    {
+        if ($isBack || ($hasNews && Cache::add("exam:progress:{$attempt->id}", true, 5))) {
+            ProctorFeed::progress($attempt, $at);
+        }
     }
 
     /**

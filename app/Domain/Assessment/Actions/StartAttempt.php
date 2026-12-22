@@ -28,26 +28,25 @@ final class StartAttempt
     /** @param int|null $seed imposée par les données de démonstration, pour obtenir le même sujet à chaque remise à zéro */
     public function __invoke(Evaluation $evaluation, User $user, ?int $seed = null): Attempt
     {
-        $attempt = DB::transaction(function () use ($evaluation, $user, $seed): Attempt {
+        if ($running = $this->running($evaluation, $user)) {
+            return $running;
+        }
+
+        if ($refusal = $this->gate->refusal($evaluation, $user)) {
+            throw $refusal;
+        }
+
+        [$room, $seat] = $this->takeSeat($evaluation);
+
+        $attempt = DB::transaction(function () use ($evaluation, $user, $seed, $room, $seat): Attempt {
             // Verrou sur le candidat : un double clic ne crée pas deux copies.
             User::whereKey($user->id)->lockForUpdate()->first();
 
-            $running = $evaluation->attempts()
-                ->where('user_id', $user->id)
-                ->where('status', AttemptStatus::InProgress)
-                ->first();
-
-            if ($running !== null) {
+            if ($running = $this->running($evaluation, $user)) {
                 return $running;
             }
 
-            if ($refusal = $this->gate->refusal($evaluation, $user)) {
-                throw $refusal;
-            }
-
             $startedAt = now();
-            [$room, $seat] = $this->assignSeat($evaluation);
-
             $attempt = $evaluation->attempts()->create([
                 'user_id' => $user->id,
                 'room_id' => $room?->id,
@@ -97,12 +96,28 @@ final class StartAttempt
         $attempt->questions()->insert($rows);
     }
 
-    /** @return array{0: ExamRoom|null, 1: int|null} */
-    private function assignSeat(Evaluation $evaluation): array
+    private function running(Evaluation $evaluation, User $user): ?Attempt
     {
-        $room = $evaluation->rooms()->lockForUpdate()->withCount('attempts')->get()->sortBy('attempts_count')->first();
+        return $evaluation->attempts()
+            ->where('user_id', $user->id)
+            ->where('status', AttemptStatus::InProgress)
+            ->first();
+    }
 
-        return [$room, $room === null ? null : (int) Attempt::where('room_id', $room->id)->max('seat') + 1];
+    /**
+     * La salle la moins remplie, et la place suivante. À part de la création de la copie : toute une promotion
+     * commence à la même seconde, et ce verrou commun ne doit durer qu'un instant.
+     *
+     * @return array{0: ExamRoom|null, 1: int|null}
+     */
+    private function takeSeat(Evaluation $evaluation): array
+    {
+        return DB::transaction(function () use ($evaluation): array {
+            $room = $evaluation->rooms()->orderBy('seated')->orderBy('id')->lockForUpdate()->first();
+            $room?->increment('seated');
+
+            return [$room, $room?->seated];
+        }, attempts: 3);
     }
 
     private function anonymousCode(Evaluation $evaluation): string

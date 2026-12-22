@@ -29,6 +29,8 @@ export type Seat = {
 };
 export type RoomState = {
     server_now: string;
+    heartbeat_s: number;
+    offline_after_s: number;
     attempts: Seat[];
     messages: { id: number; body: string; created_at: string }[];
 };
@@ -38,12 +40,9 @@ type Feed =
     | { kind: 'incident'; payload: { attempt_id: number } & Incident }
     | { kind: 'status'; payload: { attempt_id: number; status: Seat['status']; deadline_at: string | null } };
 
-/** Sans signe de vie depuis ce délai, un candidat est considéré hors ligne (il en envoie un toutes les 10 s). */
-const OFFLINE_AFTER = 25;
-
 /**
- * État d'une salle, tenu à jour par WebSocket. Une photographie complète est aussi reprise toutes les
- * 30 secondes, ou toutes les 5 secondes quand le WebSocket est coupé.
+ * État d'une salle : réponses et incidents arrivent par WebSocket, les présences par une photographie
+ * reprise au rythme des signes de vie, ou toutes les 5 secondes quand le WebSocket est coupé.
  */
 export function useRoom(roomId: number, initial: RoomState, onIncident: (seat: Seat, incident: Incident) => void) {
     const seats = ref<Seat[]>(initial.attempts);
@@ -107,7 +106,8 @@ export function useRoom(roomId: number, initial: RoomState, onIncident: (seat: S
 
     const elapsed = (iso: string | null) =>
         iso === null ? Infinity : Math.max(0, (second.value - Date.parse(iso)) / 1000);
-    const isOffline = (seat: Seat) => seat.status === 'in_progress' && elapsed(seat.last_seen_at) > OFFLINE_AFTER;
+    const isOffline = (seat: Seat) =>
+        seat.status === 'in_progress' && elapsed(seat.last_seen_at) > initial.offline_after_s;
     const remaining = (seat: Seat) =>
         seat.deadline_at === null ? null : Math.max(0, Math.ceil((Date.parse(seat.deadline_at) - second.value) / 1000));
 
@@ -130,7 +130,7 @@ export function useRoom(roomId: number, initial: RoomState, onIncident: (seat: S
         poller = window.setInterval(() => {
             ticks++;
 
-            if (!isLive.value || ticks % 6 === 0) {
+            if (!isLive.value || ticks % Math.round(initial.heartbeat_s / 5) === 0) {
                 void refresh();
             }
         }, 5000);

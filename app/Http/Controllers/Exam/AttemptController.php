@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,7 +34,7 @@ class AttemptController extends Controller
 
     public function show(Request $request, Attempt $attempt, CopyPresenter $copy, CloseExpiredAttempts $closeExpired): Response|RedirectResponse
     {
-        $this->authorizeCandidate($request, $attempt);
+        abort_unless($attempt->user_id === $request->user()->id, 404);
         $closeExpired(fn ($query) => $query->whereKey($attempt->id));
 
         if (! $attempt->refresh()->isOpen()) {
@@ -54,34 +55,19 @@ class AttemptController extends Controller
             ],
             'questions' => $copy->forCandidate($attempt),
             'state' => AttemptPresenter::snapshot($attempt),
+            'links' => $this->links($attempt),
         ]);
     }
 
-    /** Tout ce qu'il faut pour reprendre exactement après une coupure (C4). */
-    public function state(Request $request, Attempt $attempt): JsonResponse
+    public function save(SaveAnswersRequest $request, int $attempt, SaveAnswers $save): JsonResponse
     {
-        $this->authorizeCandidate($request, $attempt);
-
-        return response()->json(AttemptPresenter::snapshot($attempt));
-    }
-
-    public function save(SaveAnswersRequest $request, Attempt $attempt, SaveAnswers $save): JsonResponse
-    {
-        $this->authorizeCandidate($request, $attempt);
         $saved = $save($attempt, $request->answers(), $request->boolean('offline'));
 
-        return response()->json([
-            'saved' => $saved,
-            ...AttemptPresenter::clock($attempt->refresh()),
-            // Annonces parues depuis le dernier appel : elles arrivent même si le WebSocket est coupé.
-            'messages' => AttemptPresenter::messagesAfter($attempt, $request->integer('last_message_id')),
-        ]);
+        return response()->json(AttemptPresenter::saved($saved, $request->lastMessageId()));
     }
 
     public function incident(Request $request, Attempt $attempt, ReportIncident $report): JsonResponse
     {
-        $this->authorizeCandidate($request, $attempt);
-
         $data = $request->validate([
             'type' => ['required', Rule::enum(IncidentType::class)->except(IncidentType::LateSync)],
             'client_at' => ['nullable', 'date'],
@@ -104,8 +90,6 @@ class AttemptController extends Controller
     /** Dépôt d'un fichier en réponse à une question. */
     public function file(Request $request, Attempt $attempt): JsonResponse
     {
-        $this->authorizeCandidate($request, $attempt);
-
         if (! $attempt->isOpen()) {
             throw AttemptRefused::closed();
         }
@@ -113,8 +97,8 @@ class AttemptController extends Controller
         $file = $request->validate(['file' => ['required', 'file', 'max:10240', 'extensions:pdf,zip,png,jpg,jpeg,docx,txt,sql,php,java,py']])['file'];
 
         $media = Media::create([
-            'institution_id' => $request->user()->institution_id,
-            'owner_id' => $request->user()->id,
+            'institution_id' => $attempt->user->institution_id,
+            'owner_id' => $attempt->user_id,
             'kind' => 'submission',
             'title' => $file->getClientOriginalName(),
             'path' => $file->store("submissions/{$attempt->id}", 'local'),
@@ -125,16 +109,20 @@ class AttemptController extends Controller
         return response()->json(['media_id' => $media->id, 'name' => $media->title, 'size' => $media->size]);
     }
 
-    public function submit(Request $request, Attempt $attempt, SubmitAttempt $submit): JsonResponse
+    public function submit(Attempt $attempt, SubmitAttempt $submit): JsonResponse
     {
-        $this->authorizeCandidate($request, $attempt);
-        $submit($attempt);
-
-        return response()->json(['redirect' => route('learn.attempts.show', $attempt)]);
+        return response()->json(AttemptPresenter::clock($submit($attempt)));
     }
 
-    private function authorizeCandidate(Request $request, Attempt $attempt): void
+    /**
+     * Les adresses signées remplacent la session pendant l'épreuve (voir routes/exam-links.php).
+     *
+     * @return array<string, string>
+     */
+    private function links(Attempt $attempt): array
     {
-        abort_unless($attempt->user_id === $request->user()->id, 404);
+        return collect(['save', 'incident', 'file', 'submit'])
+            ->mapWithKeys(fn (string $name) => [$name => URL::signedRoute("exam.{$name}", $attempt, absolute: false)])
+            ->all();
     }
 }

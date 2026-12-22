@@ -66,5 +66,5 @@ it('ne donne une copie qu\'à son auteur', function () {
 
     $this->actingAs(enrolled($this->course));
     $this->get(route('exam.show', $attempt))->assertNotFound();
-    $this->putJson(route('exam.save', $attempt), ['answers' => []])->assertNotFound();
+    $this->putJson(route('exam.save', $attempt), ['answers' => []])->assertForbidden();
 });

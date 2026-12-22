@@ -21,13 +21,13 @@ Le mot de passe est toujours `password`. Sur la page de connexion, un clic sur u
 
 ### 1. Le formateur prépare (1 min)
 
-**Navigateur 3, Karim.** Mes cours, « Bases de données relationnelles », **Modifier le cours**, puis ouvrir une leçon et descendre aux **Conditions d'accès**.
+**Navigateur 3, Karim.** Mes cours, « Bases de données relationnelles », **Modifier le cours**, puis la leçon « Transactions et verrous ». Descendez aux **Conditions d'accès**.
 
-Montrez une règle : une leçon obligatoire, **et** l'une des deux suivantes. L'éditeur l'écrit en toutes lettres.
+La règle est un A et (B ou C) : avoir 12 au quiz de normalisation, **et** avoir terminé l'une des deux leçons de SQL. L'éditeur la récrit en toutes lettres.
 
 ### 2. L'apprenante apprend (1 min)
 
-**Navigateur 1, Salma.** Ouvrir le cours, puis la leçon vidéo. Elle reprend **à la seconde près** là où Salma s'était arrêtée. Une leçon fermée explique ce qu'il reste à faire.
+**Navigateur 1, Salma.** Sur l'accueil, **Reprendre à 00:43** : la vidéo repart là où Salma s'était arrêtée. Ouvrez ensuite « Transactions et verrous » : la leçon est fermée, le quiz est déjà coché, et la page dit ce qu'il reste à faire.
 
 ### 3. L'examen commence (1 min)
 
@@ -57,11 +57,11 @@ Rétablissez le réseau. Tout part en une seconde, et **l'heure de fin n'a pas b
 
 ### 8. Le jury et la rectification (1 min)
 
-**Navigateur 3, connecté comme Nadia.** Jury : valider, publier. Puis **Rectifier** une note : le motif est obligatoire, et l'ancienne note reste dans l'historique.
+**Navigateur 3, connecté comme Nadia.** Jury, « Contrôle : complexité et structures » : **Valider en jury**, puis **Publier**. Ensuite, **Rectifier** une note : le motif est obligatoire, et l'ancienne note reste dans l'historique.
 
 ### 9. Le certificat (30 s)
 
-**Navigateur 1.** Certificats, **Télécharger le PDF**. Déposez le fichier sur `/verify` : **Valide**. Ouvrez-en une copie dans le Bloc-notes, changez un caractère, enregistrez et déposez-la : **Invalide**. Une fois le site en ligne, le QR code du PDF mène à la même page.
+**Navigateur 1.** Certificats, **Télécharger le PDF**. Déposez le fichier sur `/verify` : « Certificat valide ». Ouvrez-en une copie dans le Bloc-notes, changez un caractère, enregistrez et déposez-la : « Certificat invalide ». Une fois le site en ligne, le QR code du PDF mène à la même page.
 
 ## S'il reste du temps
 
